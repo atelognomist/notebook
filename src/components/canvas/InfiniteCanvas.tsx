@@ -1,0 +1,290 @@
+'use client';
+
+// ============================================================================
+// Infinite Canvas — Our Infinite Notebook
+// ============================================================================
+// Core canvas wrapping Konva Stage with infinite pan/zoom and camera inertia.
+// Event handling is carefully separated: Stage handles panning only,
+// DrawingLayer handles its own events via an internal hit rect.
+// ============================================================================
+
+import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { Stage, Layer, Rect } from 'react-konva';
+import type Konva from 'konva';
+import { useCanvasStore } from '@/store/canvasStore';
+import { useDrawingStore } from '@/store/drawingStore';
+import NotebookPaper from './NotebookPaper';
+import DrawingLayer from '@/components/drawing/DrawingLayer';
+import ElementsLayer from '@/components/canvas/ElementsLayer';
+
+const ZOOM_SPEED = 1.08;
+const MIN_SCALE = 0.1;
+const MAX_SCALE = 5;
+const INERTIA_FRICTION = 0.92;
+const INERTIA_MIN_VELOCITY = 0.5;
+
+const DRAWING_TOOLS = ['pen', 'pencil', 'marker', 'highlighter', 'brush', 'eraser'];
+
+const getTouchDistance = (t1: { clientX: number; clientY: number }, t2: { clientX: number; clientY: number }) => {
+  const dx = t1.clientX - t2.clientX;
+  const dy = t1.clientY - t2.clientY;
+  return Math.sqrt(dx * dx + dy * dy);
+};
+
+const getTouchCenter = (t1: { clientX: number; clientY: number }, t2: { clientX: number; clientY: number }) => {
+  return {
+    x: (t1.clientX + t2.clientX) / 2,
+    y: (t1.clientY + t2.clientY) / 2,
+  };
+};
+
+export default function InfiniteCanvas() {
+  const camera = useCanvasStore((s) => s.camera);
+  const setCamera = useCanvasStore((s) => s.setCamera);
+  const setViewportSize = useCanvasStore((s) => s.setViewportSize);
+  const activeTool = useDrawingStore((s) => s.activeTool);
+
+  const stageRef = useRef<Konva.Stage | null>(null);
+  const [dimensions, setDimensions] = useState({ width: 1, height: 1 });
+
+  // Panning state (refs to avoid re-renders during drag)
+  const isPanning = useRef(false);
+  const lastPointer = useRef({ x: 0, y: 0 });
+  const velocity = useRef({ x: 0, y: 0 });
+  const animFrameId = useRef<number>(0);
+
+  // Touch gesture refs for mobile pinch-to-zoom / pan
+  const touchStartDist = useRef<number | null>(null);
+  const touchStartScale = useRef<number>(1);
+  const touchStartCenter = useRef<{ x: number; y: number } | null>(null);
+  const touchStartCamera = useRef<{ x: number; y: number } | null>(null);
+
+  const isDrawingTool = DRAWING_TOOLS.includes(activeTool);
+
+  // --- Window resize ---
+  useEffect(() => {
+    const updateSize = () => {
+      const w = window.innerWidth;
+      const h = window.innerHeight;
+      setDimensions({ width: w, height: h });
+      setViewportSize(w, h);
+    };
+    updateSize();
+    window.addEventListener('resize', updateSize);
+    return () => window.removeEventListener('resize', updateSize);
+  }, [setViewportSize]);
+
+  // --- Mouse wheel & Trackpad Zoom/Pan ---
+  const handleWheel = useCallback(
+    (e: Konva.KonvaEventObject<WheelEvent>) => {
+      e.evt.preventDefault();
+      const stage = stageRef.current;
+      if (!stage) return;
+
+      const oldScale = camera.scale;
+
+      if (e.evt.ctrlKey) {
+        // --- ZOOM (Pinch-to-zoom or Ctrl+Scroll) ---
+        const pointer = stage.getPointerPosition();
+        if (!pointer) return;
+
+        // Smooth zoom factor based on deltaY, clamped to prevent extreme scaling
+        const delta = Math.max(-50, Math.min(50, e.evt.deltaY));
+        const zoomFactor = Math.exp(-delta * 0.015);
+        const newScale = Math.max(MIN_SCALE, Math.min(oldScale * zoomFactor, MAX_SCALE));
+
+        const mouseWorldX = (pointer.x - camera.x) / oldScale;
+        const mouseWorldY = (pointer.y - camera.y) / oldScale;
+
+        setCamera({
+          x: pointer.x - mouseWorldX * newScale,
+          y: pointer.y - mouseWorldY * newScale,
+          scale: newScale,
+        });
+      } else {
+        // --- PAN (Two-finger swipe or standard scroll) ---
+        setCamera({
+          x: camera.x - e.evt.deltaX,
+          y: camera.y - e.evt.deltaY,
+        });
+      }
+    },
+    [camera, setCamera]
+  );
+
+  // --- Konva Stage Panning (bypasses drawing and allows shape events to work) ---
+  const handleStageMouseDown = useCallback(
+    (e: Konva.KonvaEventObject<MouseEvent | TouchEvent>) => {
+      const stage = stageRef.current;
+      if (!stage) return;
+
+      // Handle multi-touch (pinch zoom / pan) initialization
+      const touches = e.evt instanceof TouchEvent ? e.evt.touches : null;
+      if (touches && touches.length === 2) {
+        isPanning.current = false;
+        const currentDist = getTouchDistance(touches[0], touches[1]);
+        touchStartDist.current = currentDist;
+        touchStartScale.current = useCanvasStore.getState().camera.scale;
+        touchStartCenter.current = getTouchCenter(touches[0], touches[1]);
+        touchStartCamera.current = {
+          x: useCanvasStore.getState().camera.x,
+          y: useCanvasStore.getState().camera.y,
+        };
+        return;
+      }
+
+      if (isDrawingTool) return;
+
+      // Deselect when clicking empty space (the Stage itself)
+      const isStage = e.target === stage;
+      if (isStage) {
+        useCanvasStore.getState().setSelectedElement(null);
+      }
+
+      // We only pan if activeTool is 'pan' or we clicked on empty space (Stage background)
+      const shouldPan = activeTool === 'pan' || isStage;
+      if (!shouldPan) return;
+
+      const pos = stage.getPointerPosition();
+      if (!pos) return;
+
+      isPanning.current = true;
+      lastPointer.current = { x: pos.x, y: pos.y };
+      velocity.current = { x: 0, y: 0 };
+
+      if (animFrameId.current) {
+        cancelAnimationFrame(animFrameId.current);
+        animFrameId.current = 0;
+      }
+    },
+    [isDrawingTool, activeTool]
+  );
+
+  const handleStageMouseMove = useCallback(
+    (e: Konva.KonvaEventObject<MouseEvent | TouchEvent>) => {
+      const touches = e.evt instanceof TouchEvent ? e.evt.touches : null;
+
+      if (touches && touches.length === 2) {
+        if (!touchStartDist.current || !touchStartCenter.current || !touchStartCamera.current) return;
+
+        const stage = stageRef.current;
+        if (!stage) return;
+        const stageBox = stage.container().getBoundingClientRect();
+
+        const currentDist = getTouchDistance(touches[0], touches[1]);
+        const currentCenter = getTouchCenter(touches[0], touches[1]);
+
+        // Scale zoom
+        const scaleFactor = currentDist / touchStartDist.current;
+        const newScale = Math.max(MIN_SCALE, Math.min(touchStartScale.current * scaleFactor, MAX_SCALE));
+
+        // Pan displacement
+        const centerWorldX = (touchStartCenter.current.x - stageBox.left - touchStartCamera.current.x) / touchStartScale.current;
+        const centerWorldY = (touchStartCenter.current.y - stageBox.top - touchStartCamera.current.y) / touchStartScale.current;
+
+        setCamera({
+          x: currentCenter.x - stageBox.left - centerWorldX * newScale,
+          y: currentCenter.y - stageBox.top - centerWorldY * newScale,
+          scale: newScale,
+        });
+        return;
+      }
+
+      if (!isPanning.current) return;
+
+      const stage = stageRef.current;
+      if (!stage) return;
+      const pos = stage.getPointerPosition();
+      if (!pos) return;
+
+      const dx = pos.x - lastPointer.current.x;
+      const dy = pos.y - lastPointer.current.y;
+      velocity.current = { x: dx, y: dy };
+      lastPointer.current = { x: pos.x, y: pos.y };
+
+      const state = useCanvasStore.getState();
+      setCamera({
+        x: state.camera.x + dx,
+        y: state.camera.y + dy,
+      });
+    },
+    [setCamera]
+  );
+
+  const handleStageMouseUp = useCallback(() => {
+    // Clear touch gesture tracking
+    touchStartDist.current = null;
+    touchStartCenter.current = null;
+    touchStartCamera.current = null;
+
+    if (!isPanning.current) return;
+    isPanning.current = false;
+
+    // Apply inertia decay
+    const applyInertia = () => {
+      velocity.current.x *= INERTIA_FRICTION;
+      velocity.current.y *= INERTIA_FRICTION;
+
+      if (
+        Math.abs(velocity.current.x) < INERTIA_MIN_VELOCITY &&
+        Math.abs(velocity.current.y) < INERTIA_MIN_VELOCITY
+      ) {
+        animFrameId.current = 0;
+        return;
+      }
+
+      const state = useCanvasStore.getState();
+      setCamera({
+        x: state.camera.x + velocity.current.x,
+        y: state.camera.y + velocity.current.y,
+      });
+      animFrameId.current = requestAnimationFrame(applyInertia);
+    };
+
+    if (
+      Math.abs(velocity.current.x) > INERTIA_MIN_VELOCITY ||
+      Math.abs(velocity.current.y) > INERTIA_MIN_VELOCITY
+    ) {
+      animFrameId.current = requestAnimationFrame(applyInertia);
+    }
+  }, [setCamera]);
+
+  useEffect(() => {
+    return () => {
+      if (animFrameId.current) cancelAnimationFrame(animFrameId.current);
+    };
+  }, []);
+
+  // Cursor
+  const cursor = isDrawingTool ? 'crosshair'
+    : activeTool === 'text' ? 'text'
+    : activeTool === 'pan' ? 'grab' : 'default';
+
+  return (
+    <div
+      className="fixed inset-0 overflow-hidden"
+      style={{ cursor, touchAction: 'none' }}
+    >
+      <Stage
+        ref={stageRef}
+        width={dimensions.width}
+        height={dimensions.height}
+        x={camera.x}
+        y={camera.y}
+        scaleX={camera.scale}
+        scaleY={camera.scale}
+        onWheel={handleWheel}
+        onMouseDown={handleStageMouseDown}
+        onMouseMove={handleStageMouseMove}
+        onMouseUp={handleStageMouseUp}
+        onTouchStart={handleStageMouseDown}
+        onTouchMove={handleStageMouseMove}
+        onTouchEnd={handleStageMouseUp}
+      >
+        <NotebookPaper />
+        <ElementsLayer />
+        <DrawingLayer stageRef={stageRef} />
+      </Stage>
+    </div>
+  );
+}
