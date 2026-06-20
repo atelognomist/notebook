@@ -3,7 +3,7 @@
 import React, { useState, useCallback, useEffect } from 'react';
 import dynamic from 'next/dynamic';
 import { useAuthStore } from '@/store/authStore';
-import NotebookGate from '@/components/auth/NotebookGate';
+import { useCanvasStore } from '@/store/canvasStore';
 import LoadingCover from '@/components/ui/LoadingCover';
 import DeskSurface from '@/components/ambient/DeskSurface';
 import DustParticles from '@/components/ambient/DustParticles';
@@ -12,6 +12,9 @@ import DynamicLighting, { useTimeOfDay } from '@/components/ambient/DynamicLight
 import PaperBreathing from '@/components/ambient/PaperBreathing';
 import StationeryToolbar from '@/components/toolbar/StationeryToolbar';
 import BookmarksDrawer from '@/components/ambient/BookmarksDrawer';
+import PartnerCursor from '@/components/collaboration/PartnerCursor';
+import PresenceIndicator from '@/components/collaboration/PresenceIndicator';
+import type { PartnerCursorState, CanvasElement, StrokeElement } from '@/types';
 
 const InfiniteCanvas = dynamic(
   () => import('@/components/canvas/InfiniteCanvas'),
@@ -19,23 +22,139 @@ const InfiniteCanvas = dynamic(
 );
 
 export default function Home() {
-  const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
-  const [isLoading, setIsLoading] = useState(true);
+  const initializeSession = useAuthStore((s) => s.initializeSession);
+  const notebookId = useAuthStore((s) => s.notebookId);
+  const camera = useCanvasStore((s) => s.camera);
+  const loadNotebookData = useCanvasStore((s) => s.loadNotebookData);
+
   const [mounted, setMounted] = useState(false);
+  const [sessionInitialized, setSessionInitialized] = useState(false);
+  const [isLoading, setIsLoading] = useState(true);
+  const [dbLoaded, setDbLoaded] = useState(false);
+  const [animDone, setAnimDone] = useState(false);
+  const [partnerCursors, setPartnerCursors] = useState<Record<string, PartnerCursorState>>({});
+
   const timeOfDay = useTimeOfDay();
 
-  useEffect(() => { setMounted(true); }, []);
+  // 1. Session initialization (URL-based sharing)
+  useEffect(() => {
+    const init = async () => {
+      const searchParams = new URLSearchParams(window.location.search);
+      let targetNotebookId = searchParams.get('notebook');
 
-  const handleLoadingComplete = useCallback(() => { setIsLoading(false); }, []);
+      if (!targetNotebookId) {
+        // Fallback to persisted notebook ID, or a new random UUID
+        targetNotebookId = useAuthStore.getState().notebookId || crypto.randomUUID();
+        // Update URL query parameter without triggering full reload
+        const newUrl = `${window.location.pathname}?notebook=${targetNotebookId}`;
+        window.history.replaceState(null, '', newUrl);
+      }
+
+      await initializeSession(targetNotebookId);
+      setSessionInitialized(true);
+      setMounted(true);
+    };
+
+    init();
+  }, [initializeSession]);
+
+  // 2. Supabase collaboration sync setup
+  useEffect(() => {
+    if (!mounted || !sessionInitialized || !notebookId) return;
+
+    // Load data from Supabase DB on startup
+    loadNotebookData(notebookId).then(() => {
+      setDbLoaded(true);
+    });
+
+    const currentMemberId = useAuthStore.getState().memberId || 'offline';
+    const currentDisplayName = useAuthStore.getState().displayName || 'Visitor';
+
+    // Set up database realtime subscription
+    const callbacks = {
+      onCursorMove: (cursor: PartnerCursorState) => {
+        if (cursor.userId === currentMemberId) return; // Ignore own cursor
+        setPartnerCursors((prev) => ({
+          ...prev,
+          [cursor.userId]: cursor,
+        }));
+      },
+      onElementChange: (event: 'INSERT' | 'UPDATE' | 'DELETE', element: CanvasElement) => {
+        // Ignore changes created by the current user to prevent duplicate local updates
+        if (element.createdBy === currentMemberId) return;
+
+        const { receiveAddElement, receiveUpdateElement, receiveRemoveElement } = useCanvasStore.getState();
+        if (event === 'INSERT') {
+          receiveAddElement(element);
+        } else if (event === 'UPDATE') {
+          receiveUpdateElement(element.id, element);
+        } else if (event === 'DELETE') {
+          receiveRemoveElement(element.id);
+        }
+      },
+      onStrokeChange: (event: 'INSERT' | 'DELETE', stroke: StrokeElement) => {
+        // Ignore changes created by the current user
+        if (stroke.createdBy === currentMemberId) return;
+
+        const { receiveAddStroke, receiveRemoveStroke } = useCanvasStore.getState();
+        if (event === 'INSERT') {
+          receiveAddStroke(stroke);
+        } else if (event === 'DELETE') {
+          receiveRemoveStroke(stroke.id);
+        }
+      },
+    };
+
+    const { initRealtimeSync, destroyRealtimeSync } = require('@/lib/realtimeSync');
+    initRealtimeSync(notebookId, currentMemberId, currentDisplayName, callbacks);
+
+    // Periodically expire old inactive cursors
+    const interval = setInterval(() => {
+      const now = Date.now();
+      setPartnerCursors((prev) => {
+        const next = { ...prev };
+        let changed = false;
+        for (const [id, cur] of Object.entries(next)) {
+          if (now - cur.lastSeen > 12000) { // 12 seconds expiry
+            delete next[id];
+            changed = true;
+          }
+        }
+        return changed ? next : prev;
+      });
+    }, 4000);
+
+    return () => {
+      destroyRealtimeSync();
+      clearInterval(interval);
+    };
+  }, [mounted, sessionInitialized, notebookId, loadNotebookData]);
+
+  // Hide loading cover only when both the DB data is loaded and cover opening animation is done
+  useEffect(() => {
+    if (dbLoaded && animDone) {
+      setIsLoading(false);
+    }
+  }, [dbLoaded, animDone]);
+
+  const handleLoadingComplete = useCallback(() => {
+    setAnimDone(true);
+  }, []);
 
   const vignetteIntensity = timeOfDay === 'night' ? 0.7 : timeOfDay === 'sunset' ? 0.5 : 0.35;
 
-  if (!mounted) return <div className="h-screen w-screen bg-[#6b5240]" />;
-  if (!isAuthenticated) return <NotebookGate />;
+  if (!mounted || !sessionInitialized) {
+    return <div className="h-screen w-screen bg-[#6b5240]" />;
+  }
+
+  // Check if partner is online
+  const isPartnerOnline = Object.keys(partnerCursors).length > 0;
+  const partnerName = Object.values(partnerCursors)[0]?.displayName || 'Your person';
 
   return (
     <main className="relative h-screen w-screen overflow-hidden">
       {isLoading && <LoadingCover onComplete={handleLoadingComplete} />}
+      
       <DeskSurface />
       <PaperBreathing>
         <InfiniteCanvas />
@@ -45,6 +164,12 @@ export default function Home() {
       <Vignette intensity={vignetteIntensity} />
       <BookmarksDrawer />
       <StationeryToolbar />
+
+      {/* Render Presence and Partner Cursors */}
+      <PresenceIndicator partnerOnline={isPartnerOnline} partnerName={partnerName} />
+      {Object.values(partnerCursors).map((cursor) => (
+        <PartnerCursor key={cursor.userId} cursor={cursor} camera={camera} />
+      ))}
     </main>
   );
 }

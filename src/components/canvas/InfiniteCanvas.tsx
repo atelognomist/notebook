@@ -13,6 +13,7 @@ import { Stage, Layer, Rect } from 'react-konva';
 import type Konva from 'konva';
 import { useCanvasStore } from '@/store/canvasStore';
 import { useDrawingStore } from '@/store/drawingStore';
+import { useAuthStore } from '@/store/authStore';
 import NotebookPaper from './NotebookPaper';
 import DrawingLayer from '@/components/drawing/DrawingLayer';
 import ElementsLayer from '@/components/canvas/ElementsLayer';
@@ -43,6 +44,8 @@ export default function InfiniteCanvas() {
   const setCamera = useCanvasStore((s) => s.setCamera);
   const setViewportSize = useCanvasStore((s) => s.setViewportSize);
   const activeTool = useDrawingStore((s) => s.activeTool);
+  const memberId = useAuthStore((s) => s.memberId);
+  const displayName = useAuthStore((s) => s.displayName);
 
   const stageRef = useRef<Konva.Stage | null>(null);
   const [dimensions, setDimensions] = useState({ width: 1, height: 1 });
@@ -52,6 +55,7 @@ export default function InfiniteCanvas() {
   const lastPointer = useRef({ x: 0, y: 0 });
   const velocity = useRef({ x: 0, y: 0 });
   const animFrameId = useRef<number>(0);
+  const lastBroadcastTime = useRef<number>(0);
 
   // Touch gesture refs for mobile pinch-to-zoom / pan
   const touchStartDist = useRef<number | null>(null);
@@ -162,6 +166,23 @@ export default function InfiniteCanvas() {
 
   const handleStageMouseMove = useCallback(
     (e: Konva.KonvaEventObject<MouseEvent | TouchEvent>) => {
+      // Broadcast cursor position
+      const stageObj = stageRef.current;
+      if (stageObj && memberId) {
+        const pos = stageObj.getPointerPosition();
+        if (pos) {
+          const now = Date.now();
+          if (now - lastBroadcastTime.current > 40) { // ~25fps throttle
+            lastBroadcastTime.current = now;
+            const currentCamera = useCanvasStore.getState().camera;
+            const worldX = (pos.x - currentCamera.x) / currentCamera.scale;
+            const worldY = (pos.y - currentCamera.y) / currentCamera.scale;
+            const { broadcastCursor } = require('@/lib/realtimeSync');
+            broadcastCursor(memberId, displayName || 'Visitor', worldX, worldY);
+          }
+        }
+      }
+
       const touches = e.evt instanceof TouchEvent ? e.evt.touches : null;
 
       if (touches && touches.length === 2) {
@@ -208,7 +229,7 @@ export default function InfiniteCanvas() {
         y: state.camera.y + dy,
       });
     },
-    [setCamera]
+    [setCamera, memberId, displayName]
   );
 
   const handleStageMouseUp = useCallback(() => {

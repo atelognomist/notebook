@@ -13,11 +13,12 @@ import type { PartnerCursorState } from '@/types';
 
 interface PartnerCursorProps {
   cursor: PartnerCursorState | null;
+  camera: { x: number; y: number; scale: number };
 }
 
-export default function PartnerCursor({ cursor }: PartnerCursorProps) {
+export default function PartnerCursor({ cursor, camera }: PartnerCursorProps) {
   const [visible, setVisible] = useState(false);
-  const [smoothPos, setSmoothPos] = useState({ x: 0, y: 0 });
+  const [smoothWorldPos, setSmoothWorldPos] = useState({ x: 0, y: 0 });
   const animRef = useRef<number>(0);
 
   useEffect(() => {
@@ -26,16 +27,27 @@ export default function PartnerCursor({ cursor }: PartnerCursorProps) {
       return;
     }
 
-    // Check if partner was seen recently (within 30 seconds)
-    const isRecent = Date.now() - cursor.lastSeen < 30_000;
+    if (smoothWorldPos.x === 0 && smoothWorldPos.y === 0) {
+      setSmoothWorldPos({ x: cursor.x, y: cursor.y });
+    }
+  }, [cursor]);
+
+  useEffect(() => {
+    if (!cursor) {
+      setVisible(false);
+      return;
+    }
+
+    // Check if partner was seen recently (within 15 seconds)
+    const isRecent = Date.now() - cursor.lastSeen < 15_000;
     setVisible(isRecent);
 
     if (isRecent) {
-      // Lerp smoothly toward the target position
+      // Lerp smoothly toward the target position in world coordinates
       const lerp = () => {
-        setSmoothPos((prev) => ({
-          x: prev.x + (cursor.x - prev.x) * 0.15,
-          y: prev.y + (cursor.y - prev.y) * 0.15,
+        setSmoothWorldPos((prev) => ({
+          x: prev.x + (cursor.x - prev.x) * 0.2,
+          y: prev.y + (cursor.y - prev.y) * 0.2,
         }));
         animRef.current = requestAnimationFrame(lerp);
       };
@@ -49,10 +61,14 @@ export default function PartnerCursor({ cursor }: PartnerCursorProps) {
 
   if (!visible || !cursor) return null;
 
+  // Convert smooth world position to screen coordinates instantly
+  const screenX = smoothWorldPos.x * camera.scale + camera.x;
+  const screenY = smoothWorldPos.y * camera.scale + camera.y;
+
   return (
     <motion.div
       className="fixed pointer-events-none z-50"
-      style={{ left: smoothPos.x, top: smoothPos.y }}
+      style={{ left: screenX, top: screenY }}
       initial={{ opacity: 0, scale: 0 }}
       animate={{ opacity: 1, scale: 1 }}
       exit={{ opacity: 0, scale: 0 }}

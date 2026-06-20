@@ -9,6 +9,7 @@ import { create } from 'zustand';
 import { persist, createJSONStorage } from 'zustand/middleware';
 import type { CanvasElement, CameraState, Point, ViewportRect, UndoAction, StrokeElement, Checkpoint } from '@/types';
 import { globalSpatialIndex } from '@/lib/spatialIndex';
+import { useAuthStore } from './authStore';
 
 interface CanvasState {
   // Camera
@@ -51,6 +52,16 @@ interface CanvasState {
   addStroke: (stroke: StrokeElement) => void;
   removeStroke: (id: string) => void;
 
+  // Actions — Local Realtime Callbacks
+  receiveAddElement: (element: CanvasElement) => void;
+  receiveUpdateElement: (id: string, updates: Partial<CanvasElement>) => void;
+  receiveRemoveElement: (id: string) => void;
+  receiveAddStroke: (stroke: StrokeElement) => void;
+  receiveRemoveStroke: (id: string) => void;
+
+  // Database Load
+  loadNotebookData: (notebookId: string) => Promise<void>;
+
   // Actions — Checkpoints
   addCheckpoint: (name: string) => void;
   removeCheckpoint: (id: string) => void;
@@ -69,25 +80,17 @@ interface CanvasState {
 
 let cameraAnimationId: number | null = null;
 
-export const useCanvasStore = create<CanvasState>()(
-  persist(
-    (set, get) => ({
-      // Initial state
-      camera: { x: 0, y: 0, scale: 1 },
-      viewportSize: { width: 1920, height: 1080 },
-      elements: (() => {
-        const initialMap = new Map();
-        const letterId = 'default-birthday-letter';
-        const letterElement: CanvasElement = {
-          id: letterId,
-          type: 'text',
-          x: 100,
-          y: 150,
-          rotation: -1.5,
-          scaleX: 1,
-          scaleY: 1,
-          zIndex: 1,
-          text: `Dearest Alaa,
+function createDefaultBirthdayLetter(): CanvasElement {
+  return {
+    id: 'default-birthday-letter',
+    type: 'text',
+    x: 100,
+    y: 150,
+    rotation: -1.5,
+    scaleX: 1,
+    scaleY: 1,
+    zIndex: 1,
+    text: `Dearest Alaa,
 
 Happy Birthday to the most beautiful person in my life. 
 
@@ -97,17 +100,28 @@ I am so grateful for every story we have written, and I can't wait for all the b
 
 With all my love,
 Zaki`,
-          fontFamily: 'Caveat',
-          fontSize: 28,
-          color: '#5c1a2a', // Burgundy ink
-          opacity: 0.95,
-          width: 580,
-          height: 380,
-          createdBy: 'system',
-          createdAt: new Date().toISOString(),
-          updatedAt: new Date().toISOString(),
-        };
-        initialMap.set(letterId, letterElement);
+    fontFamily: 'Caveat',
+    fontSize: 28,
+    color: '#5c1a2a', // Burgundy ink
+    opacity: 0.95,
+    width: 580,
+    height: 380,
+    createdBy: 'system',
+    createdAt: new Date().toISOString(),
+    updatedAt: new Date().toISOString(),
+  };
+}
+
+export const useCanvasStore = create<CanvasState>()(
+  persist(
+    (set, get) => ({
+      // Initial state
+      camera: { x: 0, y: 0, scale: 1 },
+      viewportSize: { width: 1920, height: 1080 },
+      elements: (() => {
+        const initialMap = new Map();
+        const letter = createDefaultBirthdayLetter();
+        initialMap.set(letter.id, letter);
         return initialMap;
       })(),
       selectedElementId: null,
@@ -120,12 +134,12 @@ Zaki`,
       // ------- Camera -------
 
       setCamera: (updates) =>
-        set((state) => ({ camera: { ...state.camera, ...updates } })),
+          set((state) => ({ camera: { ...state.camera, ...updates } })),
 
       panBy: (dx, dy) =>
-        set((state) => ({
-          camera: { ...state.camera, x: state.camera.x + dx, y: state.camera.y + dy },
-        })),
+          set((state) => ({
+            camera: { ...state.camera, x: state.camera.x + dx, y: state.camera.y + dy },
+          })),
 
       zoomTo: (scale, focalPoint) => {
         const state = get();
@@ -165,8 +179,8 @@ Zaki`,
 
           // Easing function: easeInOutCubic
           const ease = progress < 0.5
-            ? 4 * progress * progress * progress
-            : 1 - Math.pow(-2 * progress + 2, 3) / 2;
+              ? 4 * progress * progress * progress
+              : 1 - Math.pow(-2 * progress + 2, 3) / 2;
 
           const currentX = start.x + (target.x - start.x) * ease;
           const currentY = start.y + (target.y - start.y) * ease;
@@ -202,6 +216,29 @@ Zaki`,
             height: ('height' in element ? element.height : 100) * element.scaleY,
           });
 
+          // Sync to Supabase in background
+          import('@/lib/supabase').then(({ supabase, isSupabaseConfigured }) => {
+            const authNotebookId = useAuthStore.getState().notebookId;
+            if (isSupabaseConfigured() && supabase && authNotebookId) {
+              const dbElement = {
+                id: element.id,
+                notebook_id: authNotebookId,
+                type: element.type,
+                position_x: element.x,
+                position_y: element.y,
+                rotation: element.rotation,
+                scale_x: element.scaleX,
+                scale_y: element.scaleY,
+                z_index: el.zIndex,
+                created_by: element.createdBy === 'offline' || element.createdBy === 'system' ? null : element.createdBy,
+                data: { ...el },
+              };
+              supabase.from('canvas_elements').insert(dbElement).then(({ error }) => {
+                if (error) console.error('[Store] Error inserting element to DB:', error);
+              });
+            }
+          });
+
           return { elements: newElements, nextZIndex: state.nextZIndex + 1, redoStack: [] };
         });
       },
@@ -223,6 +260,25 @@ Zaki`,
             height: ('height' in updated ? updated.height : 100) * updated.scaleY,
           });
 
+          // Sync to Supabase in background
+          import('@/lib/supabase').then(({ supabase, isSupabaseConfigured }) => {
+            const authNotebookId = useAuthStore.getState().notebookId;
+            if (isSupabaseConfigured() && supabase && authNotebookId) {
+              const dbUpdates = {
+                position_x: updated.x,
+                position_y: updated.y,
+                rotation: updated.rotation,
+                scale_x: updated.scaleX,
+                scale_y: updated.scaleY,
+                z_index: updated.zIndex,
+                data: { ...updated },
+              };
+              supabase.from('canvas_elements').update(dbUpdates).eq('id', id).then(({ error }) => {
+                if (error) console.error('[Store] Error updating element in DB:', error);
+              });
+            }
+          });
+
           return { elements: newElements };
         });
       },
@@ -232,6 +288,16 @@ Zaki`,
           const newElements = new Map(state.elements);
           newElements.delete(id);
           globalSpatialIndex.remove(id);
+
+          // Sync to Supabase in background
+          import('@/lib/supabase').then(({ supabase, isSupabaseConfigured }) => {
+            if (isSupabaseConfigured() && supabase) {
+              supabase.from('canvas_elements').delete().eq('id', id).then(({ error }) => {
+                if (error) console.error('[Store] Error deleting element from DB:', error);
+              });
+            }
+          });
+
           return {
             elements: newElements,
             selectedElementId: state.selectedElementId === id ? null : state.selectedElementId,
@@ -246,7 +312,19 @@ Zaki`,
           const el = state.elements.get(id);
           if (!el) return state;
           const newElements = new Map(state.elements);
-          newElements.set(id, { ...el, zIndex: state.nextZIndex } as CanvasElement);
+          const updated = { ...el, zIndex: state.nextZIndex } as CanvasElement;
+          newElements.set(id, updated);
+
+          import('@/lib/supabase').then(({ supabase, isSupabaseConfigured }) => {
+            if (isSupabaseConfigured() && supabase) {
+              supabase
+                  .from('canvas_elements')
+                  .update({ z_index: updated.zIndex, data: { ...updated } })
+                  .eq('id', id)
+                  .then();
+            }
+          });
+
           return { elements: newElements, nextZIndex: state.nextZIndex + 1 };
         });
       },
@@ -256,17 +334,258 @@ Zaki`,
           const el = state.elements.get(id);
           if (!el) return state;
           const newElements = new Map(state.elements);
-          newElements.set(id, { ...el, zIndex: 0 } as CanvasElement);
+          const updated = { ...el, zIndex: 0 } as CanvasElement;
+          newElements.set(id, updated);
+
+          import('@/lib/supabase').then(({ supabase, isSupabaseConfigured }) => {
+            if (isSupabaseConfigured() && supabase) {
+              supabase
+                  .from('canvas_elements')
+                  .update({ z_index: updated.zIndex, data: { ...updated } })
+                  .eq('id', id)
+                  .then();
+            }
+          });
+
           return { elements: newElements };
         });
       },
 
       // ------- Strokes -------
 
-      addStroke: (stroke) => set((state) => ({ strokes: [...state.strokes, stroke] })),
+      addStroke: (stroke) => {
+        set((state) => {
+          // Sync to Supabase in background
+          import('@/lib/supabase').then(({ supabase, isSupabaseConfigured }) => {
+            if (isSupabaseConfigured() && supabase) {
+              const dbStroke = {
+                id: stroke.id,
+                notebook_id: stroke.notebookId,
+                points: stroke.points,
+                tool: stroke.tool,
+                color: stroke.color,
+                size: stroke.size,
+                opacity: stroke.opacity,
+                bounding_box: stroke.boundingBox,
+                created_by: stroke.createdBy === 'offline' ? null : stroke.createdBy,
+              };
+              supabase.from('strokes').insert(dbStroke).then(({ error }) => {
+                if (error) console.error('[Store] Error inserting stroke to DB:', error);
+              });
+            }
+          });
 
-      removeStroke: (id) =>
-        set((state) => ({ strokes: state.strokes.filter((s) => s.id !== id) })),
+          return { strokes: [...state.strokes, stroke] };
+        });
+      },
+
+      removeStroke: (id) => {
+        set((state) => {
+          // Sync to Supabase in background
+          import('@/lib/supabase').then(({ supabase, isSupabaseConfigured }) => {
+            if (isSupabaseConfigured() && supabase) {
+              supabase.from('strokes').delete().eq('id', id).then(({ error }) => {
+                if (error) console.error('[Store] Error deleting stroke from DB:', error);
+              });
+            }
+          });
+
+          return { strokes: state.strokes.filter((s) => s.id !== id) };
+        });
+      },
+
+      // ------- Local-only Callbacks (for Remote Realtime events) -------
+
+      receiveAddElement: (element) => {
+        set((state) => {
+          if (state.elements.has(element.id)) return state; // Avoid duplicate inserts
+          const newElements = new Map(state.elements);
+          newElements.set(element.id, element);
+
+          globalSpatialIndex.insert(element.id, {
+            x: element.x,
+            y: element.y,
+            width: ('width' in element ? element.width : 100) * element.scaleX,
+            height: ('height' in element ? element.height : 100) * element.scaleY,
+          });
+
+          const maxZ = Math.max(state.nextZIndex, element.zIndex + 1);
+          return { elements: newElements, nextZIndex: maxZ };
+        });
+      },
+
+      receiveUpdateElement: (id, updates) => {
+        set((state) => {
+          const el = state.elements.get(id);
+          if (!el) return state;
+
+          const newElements = new Map(state.elements);
+          const updated = { ...el, ...updates } as CanvasElement;
+          newElements.set(id, updated);
+
+          globalSpatialIndex.update(id, {
+            x: updated.x,
+            y: updated.y,
+            width: ('width' in updated ? updated.width : 100) * updated.scaleX,
+            height: ('height' in updated ? updated.height : 100) * updated.scaleY,
+          });
+
+          return { elements: newElements };
+        });
+      },
+
+      receiveRemoveElement: (id) => {
+        set((state) => {
+          if (!state.elements.has(id)) return state;
+          const newElements = new Map(state.elements);
+          newElements.delete(id);
+          globalSpatialIndex.remove(id);
+          return {
+            elements: newElements,
+            selectedElementId: state.selectedElementId === id ? null : state.selectedElementId,
+          };
+        });
+      },
+
+      receiveAddStroke: (stroke) => {
+        set((state) => {
+          if (state.strokes.some((s) => s.id === stroke.id)) return state;
+          return { strokes: [...state.strokes, stroke] };
+        });
+      },
+
+      receiveRemoveStroke: (id) => {
+        set((state) => ({
+          strokes: state.strokes.filter((s) => s.id !== id),
+        }));
+      },
+
+      // ------- Supabase Data Loading -------
+
+      loadNotebookData: async (notebookId) => {
+        const { supabase, isSupabaseConfigured } = await import('@/lib/supabase');
+        if (!isSupabaseConfigured() || !supabase) {
+          console.log('[Store] Supabase not configured — running in offline mode');
+          return;
+        }
+
+        try {
+          // 1. Fetch canvas elements
+          const { data: elementsData, error: elementsError } = await supabase
+              .from('canvas_elements')
+              .select('*')
+              .eq('notebook_id', notebookId);
+
+          if (elementsError) {
+            console.error('[Store] Error loading canvas elements:', elementsError);
+          }
+
+          // 2. Fetch strokes
+          const { data: strokesData, error: strokesError } = await supabase
+              .from('strokes')
+              .select('*')
+              .eq('notebook_id', notebookId);
+
+          if (strokesError) {
+            console.error('[Store] Error loading strokes:', strokesError);
+          }
+
+          const elementsMap = new Map<string, CanvasElement>();
+          let maxZIndex = 1;
+
+          if (elementsData) {
+            elementsData.forEach((row) => {
+              const element = {
+                ...(row.data as any),
+                id: row.id,
+                type: row.type as any,
+                x: row.position_x,
+                y: row.position_y,
+                rotation: row.rotation,
+                scaleX: row.scale_x,
+                scaleY: row.scale_y,
+                zIndex: row.z_index,
+                createdBy: row.created_by || 'offline',
+                createdAt: row.created_at,
+                updatedAt: row.updated_at,
+              } as CanvasElement;
+              elementsMap.set(row.id, element);
+              if (row.z_index > maxZIndex) {
+                maxZIndex = row.z_index;
+              }
+            });
+          }
+
+          const strokes: StrokeElement[] = [];
+          if (strokesData) {
+            strokesData.forEach((row) => {
+              const stroke: StrokeElement = {
+                id: row.id,
+                notebookId: row.notebook_id,
+                points: row.points as any,
+                tool: row.tool as any,
+                color: row.color,
+                size: row.size,
+                opacity: row.opacity,
+                boundingBox: row.bounding_box as any,
+                createdBy: row.created_by || 'offline',
+                createdAt: row.created_at,
+              };
+              strokes.push(stroke);
+            });
+          }
+
+          // Rebuild spatial index
+          globalSpatialIndex.clear();
+          elementsMap.forEach((element) => {
+            globalSpatialIndex.insert(element.id, {
+              x: element.x,
+              y: element.y,
+              width: ('width' in element ? element.width : 100) * element.scaleX,
+              height: ('height' in element ? element.height : 100) * element.scaleY,
+            });
+          });
+
+          // If this is a new empty notebook (in the DB), let's create the default birthday letter!
+          if (elementsMap.size === 0 && strokes.length === 0) {
+            const letter = createDefaultBirthdayLetter();
+            elementsMap.set(letter.id, letter);
+            globalSpatialIndex.insert(letter.id, {
+              x: letter.x,
+              y: letter.y,
+              width: ('width' in letter ? letter.width : 100) * letter.scaleX,
+              height: ('height' in letter ? letter.height : 100) * letter.scaleY,
+            });
+
+            // Write it to database
+            const dbElement = {
+              id: letter.id,
+              notebook_id: notebookId,
+              type: letter.type,
+              position_x: letter.x,
+              position_y: letter.y,
+              rotation: letter.rotation,
+              scale_x: letter.scaleX,
+              scale_y: letter.scaleY,
+              z_index: letter.zIndex,
+              created_by: null,
+              data: { ...letter },
+            };
+            await supabase.from('canvas_elements').insert(dbElement).then();
+          }
+
+          set({
+            elements: elementsMap,
+            strokes,
+            nextZIndex: maxZIndex + 1,
+            selectedElementId: null,
+          });
+
+          console.log('[Store] Loaded from Supabase:', elementsMap.size, 'elements and', strokes.length, 'strokes');
+        } catch (err) {
+          console.error('[Store] Failed to load data from Supabase:', err);
+        }
+      },
 
       // ------- Checkpoints -------
 
@@ -288,10 +607,10 @@ Zaki`,
       // ------- Undo/Redo -------
 
       pushUndo: (action) =>
-        set((state) => ({
-          undoStack: [...state.undoStack.slice(-50), action],
-          redoStack: [],
-        })),
+          set((state) => ({
+            undoStack: [...state.undoStack.slice(-50), action],
+            redoStack: [],
+          })),
 
       undo: () => {
         const state = get();
@@ -303,14 +622,73 @@ Zaki`,
         if (action.type === 'add' && action.after) {
           const newElements = new Map(state.elements);
           newElements.delete(action.elementId);
+          globalSpatialIndex.remove(action.elementId);
+
+          import('@/lib/supabase').then(({ supabase, isSupabaseConfigured }) => {
+            if (isSupabaseConfigured() && supabase) {
+              supabase.from('canvas_elements').delete().eq('id', action.elementId).then();
+            }
+          });
+
           set({ elements: newElements, undoStack: newUndoStack, redoStack: [...state.redoStack, action] });
         } else if (action.type === 'remove' && action.before) {
           const newElements = new Map(state.elements);
-          newElements.set(action.elementId, action.before as CanvasElement);
+          const element = action.before as CanvasElement;
+          newElements.set(action.elementId, element);
+
+          globalSpatialIndex.insert(element.id, {
+            x: element.x,
+            y: element.y,
+            width: ('width' in element ? element.width : 100) * element.scaleX,
+            height: ('height' in element ? element.height : 100) * element.scaleY,
+          });
+
+          import('@/lib/supabase').then(({ supabase, isSupabaseConfigured }) => {
+            const authNotebookId = useAuthStore.getState().notebookId;
+            if (isSupabaseConfigured() && supabase && authNotebookId) {
+              supabase.from('canvas_elements').insert({
+                id: element.id,
+                notebook_id: authNotebookId,
+                type: element.type,
+                position_x: element.x,
+                position_y: element.y,
+                rotation: element.rotation,
+                scale_x: element.scaleX,
+                scale_y: element.scaleY,
+                z_index: element.zIndex,
+                created_by: element.createdBy === 'offline' || element.createdBy === 'system' ? null : element.createdBy,
+                data: { ...element },
+              }).then();
+            }
+          });
+
           set({ elements: newElements, undoStack: newUndoStack, redoStack: [...state.redoStack, action] });
         } else if (action.type === 'update' && action.before) {
           const newElements = new Map(state.elements);
-          newElements.set(action.elementId, action.before as CanvasElement);
+          const element = action.before as CanvasElement;
+          newElements.set(action.elementId, element);
+
+          globalSpatialIndex.update(element.id, {
+            x: element.x,
+            y: element.y,
+            width: ('width' in element ? element.width : 100) * element.scaleX,
+            height: ('height' in element ? element.height : 100) * element.scaleY,
+          });
+
+          import('@/lib/supabase').then(({ supabase, isSupabaseConfigured }) => {
+            if (isSupabaseConfigured() && supabase) {
+              supabase.from('canvas_elements').update({
+                position_x: element.x,
+                position_y: element.y,
+                rotation: element.rotation,
+                scale_x: element.scaleX,
+                scale_y: element.scaleY,
+                z_index: element.zIndex,
+                data: { ...element },
+              }).eq('id', element.id).then();
+            }
+          });
+
           set({ elements: newElements, undoStack: newUndoStack, redoStack: [...state.redoStack, action] });
         }
       },
@@ -324,15 +702,74 @@ Zaki`,
 
         if (action.type === 'add' && action.after) {
           const newElements = new Map(state.elements);
-          newElements.set(action.elementId, action.after as CanvasElement);
+          const element = action.after as CanvasElement;
+          newElements.set(action.elementId, element);
+
+          globalSpatialIndex.insert(element.id, {
+            x: element.x,
+            y: element.y,
+            width: ('width' in element ? element.width : 100) * element.scaleX,
+            height: ('height' in element ? element.height : 100) * element.scaleY,
+          });
+
+          import('@/lib/supabase').then(({ supabase, isSupabaseConfigured }) => {
+            const authNotebookId = useAuthStore.getState().notebookId;
+            if (isSupabaseConfigured() && supabase && authNotebookId) {
+              supabase.from('canvas_elements').insert({
+                id: element.id,
+                notebook_id: authNotebookId,
+                type: element.type,
+                position_x: element.x,
+                position_y: element.y,
+                rotation: element.rotation,
+                scale_x: element.scaleX,
+                scale_y: element.scaleY,
+                z_index: element.zIndex,
+                created_by: element.createdBy === 'offline' || element.createdBy === 'system' ? null : element.createdBy,
+                data: { ...element },
+              }).then();
+            }
+          });
+
           set({ elements: newElements, redoStack: newRedoStack, undoStack: [...state.undoStack, action] });
         } else if (action.type === 'remove') {
           const newElements = new Map(state.elements);
           newElements.delete(action.elementId);
+          globalSpatialIndex.remove(action.elementId);
+
+          import('@/lib/supabase').then(({ supabase, isSupabaseConfigured }) => {
+            if (isSupabaseConfigured() && supabase) {
+              supabase.from('canvas_elements').delete().eq('id', action.elementId).then();
+            }
+          });
+
           set({ elements: newElements, redoStack: newRedoStack, undoStack: [...state.undoStack, action] });
         } else if (action.type === 'update' && action.after) {
           const newElements = new Map(state.elements);
-          newElements.set(action.elementId, action.after as CanvasElement);
+          const element = action.after as CanvasElement;
+          newElements.set(action.elementId, element);
+
+          globalSpatialIndex.update(element.id, {
+            x: element.x,
+            y: element.y,
+            width: ('width' in element ? element.width : 100) * element.scaleX,
+            height: ('height' in element ? element.height : 100) * element.scaleY,
+          });
+
+          import('@/lib/supabase').then(({ supabase, isSupabaseConfigured }) => {
+            if (isSupabaseConfigured() && supabase) {
+              supabase.from('canvas_elements').update({
+                position_x: element.x,
+                position_y: element.y,
+                rotation: element.rotation,
+                scale_x: element.scaleX,
+                scale_y: element.scaleY,
+                z_index: element.zIndex,
+                data: { ...element },
+              }).eq('id', element.id).then();
+            }
+          });
+
           set({ elements: newElements, redoStack: newRedoStack, undoStack: [...state.undoStack, action] });
         }
       },

@@ -144,6 +144,16 @@ export default function StationeryToolbar() {
   const [uploadMode, setUploadMode] = useState<'polaroid' | 'image'>('polaroid');
   const fileInputRef = useRef<HTMLInputElement>(null);
 
+  const [copiedLink, setCopiedLink] = useState(false);
+
+  const handleShareLink = useCallback(async () => {
+    if (typeof window !== 'undefined') {
+      await navigator.clipboard.writeText(window.location.href);
+      setCopiedLink(true);
+      setTimeout(() => setCopiedLink(false), 2000);
+    }
+  }, []);
+
   const handleToolClick = (tool: string) => {
     if (tool === 'polaroid') {
       setUploadMode('polaroid');
@@ -497,7 +507,7 @@ export default function StationeryToolbar() {
                 </div>
 
                 {/* Content tools */}
-                <div className="flex gap-1 pl-2">
+                <div className="flex gap-1 pl-2 items-center">
                   {contentTools.map((tool) => (
                     <ToolButton
                       key={tool}
@@ -506,6 +516,24 @@ export default function StationeryToolbar() {
                       onClick={() => handleToolClick(tool)}
                     />
                   ))}
+
+                  {/* Share Link Button */}
+                  <button
+                    onClick={handleShareLink}
+                    className="p-1.5 rounded-lg transition-all hover:scale-115 cursor-pointer flex items-center justify-center opacity-85 hover:opacity-100 ml-2 border border-[#8b6b4a]/30"
+                    title="Copy Share Link to Clipboard"
+                  >
+                    {copiedLink ? (
+                      <span className="text-[11px] text-[#faf6ee] font-bold bg-[#c9783a] px-2 py-0.5 rounded shadow-sm animate-pulse" style={{ fontFamily: "'Caveat', cursive" }}>
+                        Copied!
+                      </span>
+                    ) : (
+                      <svg viewBox="0 0 24 24" className="w-5 h-5 fill-none stroke-[#faf8f2]" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+                        <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71" />
+                        <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71" />
+                      </svg>
+                    )}
+                  </button>
                 </div>
               </div>
             </motion.div>
