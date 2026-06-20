@@ -80,33 +80,46 @@ export default function Home() {
         }));
       },
       onElementChange: (event: 'INSERT' | 'UPDATE' | 'DELETE', element: CanvasElement) => {
-        // Ignore changes created by the current user to prevent duplicate local updates
-        if (element.createdBy === currentMemberId) return;
+        const store = useCanvasStore.getState();
 
-        const { receiveAddElement, receiveUpdateElement, receiveRemoveElement } = useCanvasStore.getState();
+        // Self-echo filter: if this element already exists locally with
+        // the same data, skip it (we applied it optimistically already).
+        if (event === 'INSERT' && store.elements.has(element.id)) {
+          console.log('[Realtime] Skipping self-echo INSERT for element:', element.id);
+          return;
+        }
+
         if (event === 'INSERT') {
-          receiveAddElement(element);
+          store.receiveAddElement(element);
         } else if (event === 'UPDATE') {
-          receiveUpdateElement(element.id, element);
+          store.receiveUpdateElement(element.id, element);
         } else if (event === 'DELETE') {
-          receiveRemoveElement(element.id);
+          store.receiveRemoveElement(element.id);
         }
       },
       onStrokeChange: (event: 'INSERT' | 'DELETE', stroke: StrokeElement) => {
-        // Ignore changes created by the current user
-        if (stroke.createdBy === currentMemberId) return;
+        const store = useCanvasStore.getState();
 
-        const { receiveAddStroke, receiveRemoveStroke } = useCanvasStore.getState();
+        // Self-echo filter: if this stroke already exists locally, skip it
+        if (event === 'INSERT' && store.strokes.some((s) => s.id === stroke.id)) {
+          console.log('[Realtime] Skipping self-echo INSERT for stroke:', stroke.id);
+          return;
+        }
+
         if (event === 'INSERT') {
-          receiveAddStroke(stroke);
+          store.receiveAddStroke(stroke);
         } else if (event === 'DELETE') {
-          receiveRemoveStroke(stroke.id);
+          store.receiveRemoveStroke(stroke.id);
         }
       },
     };
 
-    const { initRealtimeSync, destroyRealtimeSync } = require('@/lib/realtimeSync');
-    initRealtimeSync(notebookId, currentMemberId, currentDisplayName, callbacks);
+    // Use dynamic import instead of require
+    let cleanupFn: (() => void) | null = null;
+    import('@/lib/realtimeSync').then(({ initRealtimeSync, destroyRealtimeSync }) => {
+      initRealtimeSync(notebookId, currentMemberId, currentDisplayName, callbacks);
+      cleanupFn = destroyRealtimeSync;
+    });
 
     // Periodically expire old inactive cursors
     const interval = setInterval(() => {
@@ -125,7 +138,7 @@ export default function Home() {
     }, 4000);
 
     return () => {
-      destroyRealtimeSync();
+      cleanupFn?.();
       clearInterval(interval);
     };
   }, [mounted, sessionInitialized, notebookId, loadNotebookData]);

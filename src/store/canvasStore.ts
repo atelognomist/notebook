@@ -230,13 +230,18 @@ export const useCanvasStore = create<CanvasState>()(
                 scale_x: element.scaleX,
                 scale_y: element.scaleY,
                 z_index: el.zIndex,
-                created_by: element.createdBy === 'offline' || element.createdBy === 'system' ? null : element.createdBy,
+                created_by: null, // No FK auth — use null to avoid FK violations
                 data: { ...el },
               };
               supabase.from('canvas_elements').insert(dbElement).then(({ error }) => {
                 if (error) console.error('[Store] Error inserting element to DB:', error);
               });
             }
+          });
+
+          // Broadcast addition in realtime
+          import('@/lib/realtimeSync').then(({ broadcastElementChange }) => {
+            broadcastElementChange('INSERT', el);
           });
 
           return { elements: newElements, nextZIndex: state.nextZIndex + 1, redoStack: [] };
@@ -279,6 +284,11 @@ export const useCanvasStore = create<CanvasState>()(
             }
           });
 
+          // Broadcast update in realtime
+          import('@/lib/realtimeSync').then(({ broadcastElementChange }) => {
+            broadcastElementChange('UPDATE', updated);
+          });
+
           return { elements: newElements };
         });
       },
@@ -296,6 +306,11 @@ export const useCanvasStore = create<CanvasState>()(
                 if (error) console.error('[Store] Error deleting element from DB:', error);
               });
             }
+          });
+
+          // Broadcast deletion in realtime
+          import('@/lib/realtimeSync').then(({ broadcastElementChange }) => {
+            broadcastElementChange('DELETE', { id } as any);
           });
 
           return {
@@ -325,6 +340,11 @@ export const useCanvasStore = create<CanvasState>()(
             }
           });
 
+          // Broadcast update in realtime
+          import('@/lib/realtimeSync').then(({ broadcastElementChange }) => {
+            broadcastElementChange('UPDATE', updated);
+          });
+
           return { elements: newElements, nextZIndex: state.nextZIndex + 1 };
         });
       },
@@ -347,6 +367,11 @@ export const useCanvasStore = create<CanvasState>()(
             }
           });
 
+          // Broadcast update in realtime
+          import('@/lib/realtimeSync').then(({ broadcastElementChange }) => {
+            broadcastElementChange('UPDATE', updated);
+          });
+
           return { elements: newElements };
         });
       },
@@ -357,22 +382,28 @@ export const useCanvasStore = create<CanvasState>()(
         set((state) => {
           // Sync to Supabase in background
           import('@/lib/supabase').then(({ supabase, isSupabaseConfigured }) => {
-            if (isSupabaseConfigured() && supabase) {
+            const authNotebookId = useAuthStore.getState().notebookId;
+            if (isSupabaseConfigured() && supabase && authNotebookId) {
               const dbStroke = {
                 id: stroke.id,
-                notebook_id: stroke.notebookId,
+                notebook_id: authNotebookId, // Use auth store for consistency
                 points: stroke.points,
                 tool: stroke.tool,
                 color: stroke.color,
                 size: stroke.size,
                 opacity: stroke.opacity,
                 bounding_box: stroke.boundingBox,
-                created_by: stroke.createdBy === 'offline' ? null : stroke.createdBy,
+                created_by: null, // No FK auth — use null to avoid FK violations
               };
               supabase.from('strokes').insert(dbStroke).then(({ error }) => {
                 if (error) console.error('[Store] Error inserting stroke to DB:', error);
               });
             }
+          });
+
+          // Broadcast addition in realtime
+          import('@/lib/realtimeSync').then(({ broadcastStrokeChange }) => {
+            broadcastStrokeChange('INSERT', stroke);
           });
 
           return { strokes: [...state.strokes, stroke] };
@@ -388,6 +419,11 @@ export const useCanvasStore = create<CanvasState>()(
                 if (error) console.error('[Store] Error deleting stroke from DB:', error);
               });
             }
+          });
+
+          // Broadcast deletion in realtime
+          import('@/lib/realtimeSync').then(({ broadcastStrokeChange }) => {
+            broadcastStrokeChange('DELETE', { id } as any);
           });
 
           return { strokes: state.strokes.filter((s) => s.id !== id) };
@@ -630,6 +666,11 @@ export const useCanvasStore = create<CanvasState>()(
             }
           });
 
+          // Broadcast deletion in realtime
+          import('@/lib/realtimeSync').then(({ broadcastElementChange }) => {
+            broadcastElementChange('DELETE', { id: action.elementId } as any);
+          });
+
           set({ elements: newElements, undoStack: newUndoStack, redoStack: [...state.redoStack, action] });
         } else if (action.type === 'remove' && action.before) {
           const newElements = new Map(state.elements);
@@ -656,10 +697,15 @@ export const useCanvasStore = create<CanvasState>()(
                 scale_x: element.scaleX,
                 scale_y: element.scaleY,
                 z_index: element.zIndex,
-                created_by: element.createdBy === 'offline' || element.createdBy === 'system' ? null : element.createdBy,
+                created_by: null, // No FK auth — use null to avoid FK violations
                 data: { ...element },
               }).then();
             }
+          });
+
+          // Broadcast addition in realtime
+          import('@/lib/realtimeSync').then(({ broadcastElementChange }) => {
+            broadcastElementChange('INSERT', element);
           });
 
           set({ elements: newElements, undoStack: newUndoStack, redoStack: [...state.redoStack, action] });
@@ -687,6 +733,11 @@ export const useCanvasStore = create<CanvasState>()(
                 data: { ...element },
               }).eq('id', element.id).then();
             }
+          });
+
+          // Broadcast update in realtime
+          import('@/lib/realtimeSync').then(({ broadcastElementChange }) => {
+            broadcastElementChange('UPDATE', element);
           });
 
           set({ elements: newElements, undoStack: newUndoStack, redoStack: [...state.redoStack, action] });
@@ -725,10 +776,15 @@ export const useCanvasStore = create<CanvasState>()(
                 scale_x: element.scaleX,
                 scale_y: element.scaleY,
                 z_index: element.zIndex,
-                created_by: element.createdBy === 'offline' || element.createdBy === 'system' ? null : element.createdBy,
+                created_by: null, // No FK auth — use null to avoid FK violations
                 data: { ...element },
               }).then();
             }
+          });
+
+          // Broadcast addition in realtime
+          import('@/lib/realtimeSync').then(({ broadcastElementChange }) => {
+            broadcastElementChange('INSERT', element);
           });
 
           set({ elements: newElements, redoStack: newRedoStack, undoStack: [...state.undoStack, action] });
@@ -741,6 +797,11 @@ export const useCanvasStore = create<CanvasState>()(
             if (isSupabaseConfigured() && supabase) {
               supabase.from('canvas_elements').delete().eq('id', action.elementId).then();
             }
+          });
+
+          // Broadcast deletion in realtime
+          import('@/lib/realtimeSync').then(({ broadcastElementChange }) => {
+            broadcastElementChange('DELETE', { id: action.elementId } as any);
           });
 
           set({ elements: newElements, redoStack: newRedoStack, undoStack: [...state.undoStack, action] });
@@ -768,6 +829,11 @@ export const useCanvasStore = create<CanvasState>()(
                 data: { ...element },
               }).eq('id', element.id).then();
             }
+          });
+
+          // Broadcast update in realtime
+          import('@/lib/realtimeSync').then(({ broadcastElementChange }) => {
+            broadcastElementChange('UPDATE', element);
           });
 
           set({ elements: newElements, redoStack: newRedoStack, undoStack: [...state.undoStack, action] });

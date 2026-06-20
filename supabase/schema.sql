@@ -15,10 +15,10 @@ CREATE TABLE IF NOT EXISTS notebooks (
 CREATE TABLE IF NOT EXISTS notebook_members (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   notebook_id UUID REFERENCES notebooks(id) ON DELETE CASCADE,
-  user_token TEXT UNIQUE NOT NULL,
+  user_token TEXT NOT NULL,
   display_name TEXT NOT NULL,
   joined_at TIMESTAMPTZ DEFAULT NOW(),
-  UNIQUE(notebook_id, display_name)
+  UNIQUE(notebook_id, user_token)
 );
 
 -- Enforce max 2 members per notebook
@@ -48,7 +48,7 @@ CREATE TABLE IF NOT EXISTS canvas_elements (
   scale_x FLOAT NOT NULL DEFAULT 1,
   scale_y FLOAT NOT NULL DEFAULT 1,
   z_index INTEGER NOT NULL DEFAULT 0,
-  created_by UUID REFERENCES notebook_members(id),
+  created_by TEXT, -- No FK — app-level auth only
   created_at TIMESTAMPTZ DEFAULT NOW(),
   updated_at TIMESTAMPTZ DEFAULT NOW()
 );
@@ -67,7 +67,7 @@ CREATE TABLE IF NOT EXISTS strokes (
   size FLOAT NOT NULL,
   opacity FLOAT NOT NULL DEFAULT 1,
   bounding_box JSONB,
-  created_by UUID REFERENCES notebook_members(id),
+  created_by TEXT, -- No FK — app-level auth only
   created_at TIMESTAMPTZ DEFAULT NOW()
 );
 
@@ -92,24 +92,29 @@ ALTER TABLE notebook_members ENABLE ROW LEVEL SECURITY;
 ALTER TABLE canvas_elements ENABLE ROW LEVEL SECURITY;
 ALTER TABLE strokes ENABLE ROW LEVEL SECURITY;
 
--- RLS Policies (permissive for authenticated members)
--- NOTE: These are placeholder policies. Adjust based on your auth strategy.
-CREATE POLICY "Members can view their notebook"
-  ON notebooks FOR SELECT
-  USING (true);
+-- RLS Policies — fully permissive since auth is handled at app level
+-- (both users share a link, no Supabase auth — anon key used)
 
-CREATE POLICY "Members can view members"
-  ON notebook_members FOR SELECT
-  USING (true);
-
-CREATE POLICY "Members can insert members"
-  ON notebook_members FOR INSERT
+-- Notebooks: allow read, create, and update
+CREATE POLICY "Allow all on notebooks"
+  ON notebooks FOR ALL
+  USING (true)
   WITH CHECK (true);
 
-CREATE POLICY "Members can view canvas elements"
-  ON canvas_elements FOR ALL
-  USING (true);
+-- Members: allow all operations
+CREATE POLICY "Allow all on notebook_members"
+  ON notebook_members FOR ALL
+  USING (true)
+  WITH CHECK (true);
 
-CREATE POLICY "Members can manage strokes"
+-- Canvas elements: allow all operations
+CREATE POLICY "Allow all on canvas_elements"
+  ON canvas_elements FOR ALL
+  USING (true)
+  WITH CHECK (true);
+
+-- Strokes: allow all operations
+CREATE POLICY "Allow all on strokes"
   ON strokes FOR ALL
-  USING (true);
+  USING (true)
+  WITH CHECK (true);
