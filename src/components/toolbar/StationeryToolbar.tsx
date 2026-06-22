@@ -131,6 +131,8 @@ export default function StationeryToolbar() {
   const setOpacity = useDrawingStore((s) => s.setOpacity);
 
   const addElement = useCanvasStore((s) => s.addElement);
+  const selectedElementId = useCanvasStore((s) => s.selectedElementId);
+  const removeElement = useCanvasStore((s) => s.removeElement);
   const setSelectedElement = useCanvasStore((s) => s.setSelectedElement);
   const camera = useCanvasStore((s) => s.camera);
   const viewportSize = useCanvasStore((s) => s.viewportSize);
@@ -428,7 +430,9 @@ export default function StationeryToolbar() {
               <div
                 className="flex items-center gap-1 px-4 py-3 rounded-2xl border border-[#a08060]/40"
                 style={{
-                  background: `linear-gradient(180deg, #c9a876 0%, #b8945f 30%, #a88550 70%, #9a7848 100%)`,
+                  backgroundImage: `url(/toolbar_background.jpg)`,
+                  backgroundSize: 'cover',
+                  backgroundPosition: 'center',
                   boxShadow: `
                     0 4px 20px rgba(92, 74, 53, 0.35),
                     inset 0 1px 0 rgba(255, 255, 255, 0.15),
@@ -534,6 +538,28 @@ export default function StationeryToolbar() {
                       </svg>
                     )}
                   </button>
+
+                  {/* Delete Selected Element Button */}
+                  {selectedElementId && (
+                    <motion.button
+                      initial={{ scale: 0, opacity: 0 }}
+                      animate={{ scale: 1, opacity: 1 }}
+                      exit={{ scale: 0, opacity: 0 }}
+                      onClick={() => {
+                        removeElement(selectedElementId);
+                        setSelectedElement(null);
+                      }}
+                      className="p-1.5 rounded-lg transition-all hover:scale-115 cursor-pointer flex items-center justify-center opacity-85 hover:opacity-100 ml-2 border border-[#8b6b4a]/30 bg-[#e87a8a]/20 hover:bg-[#e87a8a]/40"
+                      title="Delete Selected Element"
+                    >
+                      <svg viewBox="0 0 24 24" className="w-5 h-5 fill-none stroke-[#5c1a2a]" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+                        <polyline points="3 6 5 6 21 6" />
+                        <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" />
+                        <line x1="10" y1="11" x2="10" y2="17" />
+                        <line x1="14" y1="11" x2="14" y2="17" />
+                      </svg>
+                    </motion.button>
+                  )}
                 </div>
               </div>
             </motion.div>

@@ -78,6 +78,32 @@ export default function InfiniteCanvas() {
     return () => window.removeEventListener('resize', updateSize);
   }, [setViewportSize]);
 
+  // --- Keyboard Delete Shortcut ---
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      const selectedId = useCanvasStore.getState().selectedElementId;
+      if (!selectedId) return;
+
+      // Don't delete if user is typing in a textarea, input, or contenteditable field
+      const activeEl = document.activeElement;
+      const isTyping = activeEl && (
+        activeEl.tagName === 'INPUT' || 
+        activeEl.tagName === 'TEXTAREA' || 
+        activeEl.getAttribute('contenteditable') === 'true'
+      );
+      if (isTyping) return;
+
+      if (e.key === 'Delete' || e.key === 'Backspace') {
+        e.preventDefault();
+        useCanvasStore.getState().removeElement(selectedId);
+        useCanvasStore.getState().setSelectedElement(null);
+      }
+    };
+
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, []);
+
   // --- Mouse wheel & Trackpad Zoom/Pan ---
   const handleWheel = useCallback(
     (e: Konva.KonvaEventObject<WheelEvent>) => {
