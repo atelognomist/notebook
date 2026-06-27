@@ -64,7 +64,7 @@ export default function DrawingLayer({ stageRef }: Props) {
     (e: Konva.KonvaEventObject<MouseEvent | TouchEvent>) => {
       if (!isDrawingTool) return;
       // If it's a touch event with 2 or more touches, ignore drawing so stage can zoom/pan
-      if (e.evt instanceof TouchEvent && e.evt.touches.length >= 2) {
+      if (e.evt && 'touches' in e.evt && (e.evt as any).touches.length >= 2) {
         return;
       }
       e.cancelBubble = true;
@@ -79,7 +79,7 @@ export default function DrawingLayer({ stageRef }: Props) {
     (e: Konva.KonvaEventObject<MouseEvent | TouchEvent>) => {
       if (!drawingRef.current || !isDrawingTool) return;
       // If it's a touch event with 2 or more touches, cancel active drawing
-      if (e.evt instanceof TouchEvent && e.evt.touches.length >= 2) {
+      if (e.evt && 'touches' in e.evt && (e.evt as any).touches.length >= 2) {
         drawingRef.current = false;
         endStroke(notebookId || '', memberId || '');
         return;

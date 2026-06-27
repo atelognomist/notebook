@@ -421,7 +421,7 @@ export default function StationeryToolbar() {
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: 15, scale: 0.95 }}
             transition={{ type: 'spring', damping: 20, stiffness: 250 }}
-            className="fixed bottom-24 left-1/2 -translate-x-1/2 z-40 px-4 py-2.5 rounded-xl flex items-center gap-4 select-none"
+            className="fixed bottom-24 left-1/2 -translate-x-1/2 z-40 px-3 md:px-4 py-2 md:py-2.5 rounded-xl flex flex-wrap items-center justify-center gap-2 md:gap-4 select-none max-w-[95vw]"
             style={{
               background: '#fcfaf5',
               backgroundImage: 'radial-gradient(circle at 10px 10px, rgba(120, 100, 80, 0.03) 0%, transparent 100%)',
@@ -599,7 +599,7 @@ export default function StationeryToolbar() {
             >
               {/* Wood-grain textured toolbar body */}
               <div
-                className="flex items-center gap-1 px-4 py-3 rounded-2xl border border-[#a08060]/45"
+                className="flex flex-col md:flex-row items-center gap-2 md:gap-1 px-3 md:px-4 py-2.5 md:py-3 rounded-2xl border border-[#a08060]/45 max-w-full"
                 style={{
                   backgroundImage: `linear-gradient(rgba(253, 251, 247, 0.55), rgba(253, 251, 247, 0.55)), url(/toolbar_background.jpg)`,
                   backgroundSize: 'cover',
@@ -612,126 +612,138 @@ export default function StationeryToolbar() {
                   `,
                 }}
               >
-                {/* Action tools */}
-                <div className="flex gap-1 pr-2 border-r border-[#8b6b4a]/30">
-                  {actionTools.map((tool) => (
-                    <ToolButton
-                      key={tool}
-                      tool={tool}
-                      isActive={activeTool === tool}
-                      onClick={() => handleToolClick(tool)}
-                    />
-                  ))}
+                {/* Row 1 / Group A: Select, Pen, Pencil, Marker, Highlighter, Brush, Eraser, Text, Polaroid, Image */}
+                <div className="flex items-center gap-1 flex-wrap justify-center">
+                  {/* Action tools */}
+                  <div className="flex gap-1 pr-1.5 md:pr-2 border-r border-[#8b6b4a]/30">
+                    {actionTools.map((tool) => (
+                      <ToolButton
+                        key={tool}
+                        tool={tool}
+                        isActive={activeTool === tool}
+                        onClick={() => handleToolClick(tool)}
+                      />
+                    ))}
+                  </div>
+
+                  {/* Drawing tools */}
+                  <div className="flex gap-1 px-1.5 md:px-2 border-r border-[#8b6b4a]/30">
+                    {drawingTools.map((tool) => (
+                      <ToolButton
+                        key={tool}
+                        tool={tool}
+                        isActive={activeTool === tool}
+                        onClick={() => handleToolClick(tool)}
+                      />
+                    ))}
+                  </div>
+
+                  {/* Content tools */}
+                  <div className="flex gap-1 pl-1.5 md:pl-2">
+                    {contentTools.map((tool) => (
+                      <ToolButton
+                        key={tool}
+                        tool={tool}
+                        isActive={activeTool === tool || (tool === 'decoration' && showDecorations)}
+                        onClick={() => handleToolClick(tool)}
+                      />
+                    ))}
+                  </div>
                 </div>
 
-                {/* Drawing tools */}
-                <div className="flex gap-1 px-2 border-r border-[#8b6b4a]/30">
-                  {drawingTools.map((tool) => (
-                    <ToolButton
-                      key={tool}
-                      tool={tool}
-                      isActive={activeTool === tool}
-                      onClick={() => handleToolClick(tool)}
-                    />
-                  ))}
-                </div>
+                {/* Divider between tools and settings */}
+                <div className="hidden md:block w-px h-8 bg-[#8b6b4a]/30 mx-1.5" />
 
-                {/* Color palette (compact) */}
-                <div className="flex items-center gap-1.5 px-2 border-r border-[#8b6b4a]/30">
-                  {WRITING_INKS.slice(0, 5).concat(PASTEL_INKS.slice(0, 1)).map((c) => (
-                    <InkWell
-                      key={c}
-                      colorCode={c}
-                      isSelected={color === c}
-                      onClick={() => handleColorChange(c)}
-                    />
-                  ))}
-                  
-                  {/* Palette toggle */}
-                  <button
-                    onClick={() => setShowColorPicker(!showColorPicker)}
-                    className={`p-1 rounded-lg transition-all hover:scale-115 cursor-pointer flex items-center justify-center
-                      ${showColorPicker ? 'bg-[#f5efe0]/30 shadow-inner ring-1 ring-white/20' : 'opacity-85 hover:opacity-100'}`}
-                    title="Open Ink Drawer"
-                  >
-                    <svg viewBox="0 0 32 32" className="w-5 h-5">
-                      <path d="M16 4 C9 4 4 9 4 16 C4 23 9 28 16 28 C18.5 28 20 26.5 20 25 C20 24.2 19.6 23.5 19.2 23 C18.8 22.5 18.5 22 18.5 21.5 C18.5 20.5 19.5 19.5 20.5 19.5 H22 C25.5 19.5 28 17 28 13 C28 8 22.5 4 16 4 Z" fill="none" stroke="#faf8f2" strokeWidth="1.8"/>
-                      <circle cx="9" cy="11" r="2.5" fill="#5c1a2a"/>
-                      <circle cx="12" cy="7.5" r="2.5" fill="#1a3a5c"/>
-                      <circle cx="17.5" cy="7.5" r="2.5" fill="#3d5c1a"/>
-                      <circle cx="23" cy="11" r="2.5" fill="#c9783a"/>
-                      <circle cx="14" cy="16.5" r="3" fill="#2c1f14"/>
-                    </svg>
-                  </button>
-                </div>
-
-                {/* Brush size */}
-                <div className="flex items-center gap-2 px-2 border-r border-[#8b6b4a]/30">
-                  <input
-                    type="range"
-                    min="1"
-                    max="30"
-                    value={size}
-                    onChange={(e) => setSize(Number(e.target.value))}
-                    className="w-16 h-1 accent-[#2c1f14] cursor-pointer"
-                    style={{ accentColor: '#f5efe0' }}
-                  />
-                  <div
-                    className="rounded-full bg-[#2c1f14]"
-                    style={{ width: `${Math.max(4, size)}px`, height: `${Math.max(4, size)}px` }}
-                  />
-                </div>
-
-                {/* Content tools */}
-                <div className="flex gap-1 pl-2 items-center">
-                  {contentTools.map((tool) => (
-                    <ToolButton
-                      key={tool}
-                      tool={tool}
-                      isActive={activeTool === tool || (tool === 'decoration' && showDecorations)}
-                      onClick={() => handleToolClick(tool)}
-                    />
-                  ))}
-
-                  {/* Share Link Button */}
-                  <button
-                    onClick={handleShareLink}
-                    className="p-1.5 rounded-lg transition-all hover:scale-115 cursor-pointer flex items-center justify-center opacity-85 hover:opacity-100 ml-2 border border-[#8b6b4a]/30"
-                    title="Copy Share Link to Clipboard"
-                  >
-                    {copiedLink ? (
-                      <span className="text-[11px] text-[#faf6ee] font-bold bg-[#c9783a] px-2 py-0.5 rounded shadow-sm animate-pulse" style={{ fontFamily: "'Caveat', cursive" }}>
-                        Copied!
-                      </span>
-                    ) : (
-                      <svg viewBox="0 0 24 24" className="w-5 h-5 fill-none stroke-[#faf8f2]" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
-                        <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71" />
-                        <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71" />
-                      </svg>
-                    )}
-                  </button>
-
-                  {/* Delete Selected Element Button */}
-                  {selectedElementId && (
-                    <motion.button
-                      initial={{ scale: 0, opacity: 0 }}
-                      animate={{ scale: 1, opacity: 1 }}
-                      exit={{ scale: 0, opacity: 0 }}
-                      onClick={() => {
-                        removeElement(selectedElementId);
-                        setSelectedElement(null);
-                      }}
-                      className="p-1.5 rounded-lg transition-all hover:scale-115 cursor-pointer flex items-center justify-center opacity-85 hover:opacity-100 ml-2 border border-[#8b6b4a]/30 bg-[#e87a8a]/20 hover:bg-[#e87a8a]/40"
-                      title="Delete Selected Element"
+                {/* Row 2 / Group B: Inks, Brush Size, Utilities */}
+                <div className="flex items-center gap-2 flex-wrap justify-center mt-1 md:mt-0">
+                  {/* Color palette (compact) */}
+                  <div className="flex items-center gap-1.5 px-1 md:px-2 border-r border-[#8b6b4a]/30">
+                    {WRITING_INKS.slice(0, 5).concat(PASTEL_INKS.slice(0, 1)).map((c) => (
+                      <InkWell
+                        key={c}
+                        colorCode={c}
+                        isSelected={color === c}
+                        onClick={() => handleColorChange(c)}
+                      />
+                    ))}
+                    
+                    {/* Palette toggle */}
+                    <button
+                      onClick={() => setShowColorPicker(!showColorPicker)}
+                      className={`p-1 rounded-lg transition-all hover:scale-115 cursor-pointer flex items-center justify-center
+                        ${showColorPicker ? 'bg-[#f5efe0]/30 shadow-inner ring-1 ring-white/20' : 'opacity-85 hover:opacity-100'}`}
+                      title="Open Ink Drawer"
                     >
-                      <svg viewBox="0 0 24 24" className="w-5 h-5 fill-none stroke-[#5c1a2a]" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
-                        <polyline points="3 6 5 6 21 6" />
-                        <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" />
-                        <line x1="10" y1="11" x2="10" y2="17" />
-                        <line x1="14" y1="11" x2="14" y2="17" />
+                      <svg viewBox="0 0 32 32" className="w-5 h-5">
+                        <path d="M16 4 C9 4 4 9 4 16 C4 23 9 28 16 28 C18.5 28 20 26.5 20 25 C20 24.2 19.6 23.5 19.2 23 C18.8 22.5 18.5 22 18.5 21.5 C18.5 20.5 19.5 19.5 20.5 19.5 H22 C25.5 19.5 28 17 28 13 C28 8 22.5 4 16 4 Z" fill="none" stroke="#faf8f2" strokeWidth="1.8"/>
+                        <circle cx="9" cy="11" r="2.5" fill="#5c1a2a"/>
+                        <circle cx="12" cy="7.5" r="2.5" fill="#1a3a5c"/>
+                        <circle cx="17.5" cy="7.5" r="2.5" fill="#3d5c1a"/>
+                        <circle cx="23" cy="11" r="2.5" fill="#c9783a"/>
+                        <circle cx="14" cy="16.5" r="3" fill="#2c1f14"/>
                       </svg>
-                    </motion.button>
-                  )}
+                    </button>
+                  </div>
+
+                  {/* Brush size */}
+                  <div className="flex items-center gap-2 px-1 md:px-2 border-r border-[#8b6b4a]/30">
+                    <input
+                      type="range"
+                      min="1"
+                      max="30"
+                      value={size}
+                      onChange={(e) => setSize(Number(e.target.value))}
+                      className="w-14 md:w-16 h-1 accent-[#2c1f14] cursor-pointer"
+                      style={{ accentColor: '#f5efe0' }}
+                    />
+                    <div
+                      className="rounded-full bg-[#2c1f14]"
+                      style={{ width: `${Math.max(4, size)}px`, height: `${Math.max(4, size)}px` }}
+                    />
+                  </div>
+
+                  {/* Utilities (Share & Delete) */}
+                  <div className="flex items-center gap-1.5 pl-1 md:pl-2">
+                    {/* Share Link Button */}
+                    <button
+                      onClick={handleShareLink}
+                      className="p-1.5 rounded-lg transition-all hover:scale-115 cursor-pointer flex items-center justify-center opacity-85 hover:opacity-100 border border-[#8b6b4a]/30"
+                      title="Copy Share Link to Clipboard"
+                    >
+                      {copiedLink ? (
+                        <span className="text-[11px] text-[#faf6ee] font-bold bg-[#c9783a] px-2 py-0.5 rounded shadow-sm animate-pulse" style={{ fontFamily: "'Caveat', cursive" }}>
+                          Copied!
+                        </span>
+                      ) : (
+                        <svg viewBox="0 0 24 24" className="w-5 h-5 fill-none stroke-[#faf8f2]" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+                          <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71" />
+                          <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71" />
+                        </svg>
+                      )}
+                    </button>
+
+                    {/* Delete Selected Element Button */}
+                    {selectedElementId && (
+                      <motion.button
+                        initial={{ scale: 0, opacity: 0 }}
+                        animate={{ scale: 1, opacity: 1 }}
+                        exit={{ scale: 0, opacity: 0 }}
+                        onClick={() => {
+                          removeElement(selectedElementId);
+                          setSelectedElement(null);
+                        }}
+                        className="p-1.5 rounded-lg transition-all hover:scale-115 cursor-pointer flex items-center justify-center opacity-85 hover:opacity-100 border border-[#8b6b4a]/30 bg-[#e87a8a]/20 hover:bg-[#e87a8a]/40"
+                        title="Delete Selected Element"
+                      >
+                        <svg viewBox="0 0 24 24" className="w-5 h-5 fill-none stroke-[#5c1a2a]" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+                          <polyline points="3 6 5 6 21 6" />
+                          <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" />
+                          <line x1="10" y1="11" x2="10" y2="17" />
+                          <line x1="14" y1="11" x2="14" y2="17" />
+                        </svg>
+                      </motion.button>
+                    )}
+                  </div>
                 </div>
               </div>
             </motion.div>

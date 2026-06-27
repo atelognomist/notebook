@@ -156,7 +156,7 @@ export default function InfiniteCanvas() {
       if (!stage) return;
 
       // Handle multi-touch (pinch zoom / pan) initialization
-      const touches = e.evt instanceof TouchEvent ? e.evt.touches : null;
+      const touches = e.evt && 'touches' in e.evt ? (e.evt as any).touches : null;
       if (touches && touches.length === 2) {
         isPanning.current = false;
         const currentDist = getTouchDistance(touches[0], touches[1]);
@@ -243,7 +243,7 @@ export default function InfiniteCanvas() {
         return;
       }
 
-      const touches = e.evt instanceof TouchEvent ? e.evt.touches : null;
+      const touches = e.evt && 'touches' in e.evt ? (e.evt as any).touches : null;
 
       if (touches && touches.length === 2) {
         if (!touchStartDist.current || !touchStartCenter.current || !touchStartCamera.current) return;
