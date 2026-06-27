@@ -51,31 +51,23 @@ export default function BookmarksDrawer() {
 
   return (
     <>
-      {/* Hanging Leather Bookmark Trigger */}
+      {/* Hanging Lotus Bookmark Trigger */}
       <div 
         className="fixed top-0 right-12 z-40 cursor-pointer pointer-events-auto"
         onClick={() => setIsOpen(!isOpen)}
       >
         <motion.div
-          className="w-10 h-24 bg-[#8b6b4a] shadow-md flex flex-col items-center justify-end pb-3 hover:pb-4 transition-all"
-          style={{
-            borderRadius: '0 0 4px 4px',
-            border: '1px solid #705335',
-            boxShadow: '0 4px 10px rgba(0,0,0,0.3)',
-          }}
-          whileHover={{ y: 5 }}
-          whileTap={{ y: 2 }}
+          className="flex items-center justify-center"
+          whileHover={{ y: 8 }}
+          whileTap={{ y: 3 }}
+          style={{ filter: 'drop-shadow(0 4px 8px rgba(0,0,0,0.25))' }}
         >
-          {/* Decorative brass rivet */}
-          <div className="w-2.5 h-2.5 rounded-full bg-[#d4af37] border border-[#a88528] mb-8" />
-          
-          {/* Vertical rotated text */}
-          <span 
-            className="text-[10px] text-[#faf8f2] tracking-widest font-bold uppercase pointer-events-none select-none"
-            style={{ writingMode: 'vertical-rl', transform: 'rotate(180deg)' }}
-          >
-            Remember
-          </span>
+          <img
+            src="/bookmark.png"
+            alt="Bookmarks"
+            className="w-12 h-auto pointer-events-none select-none"
+            draggable={false}
+          />
         </motion.div>
       </div>
 

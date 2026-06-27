@@ -13,7 +13,6 @@ import PaperBreathing from '@/components/ambient/PaperBreathing';
 import StationeryToolbar from '@/components/toolbar/StationeryToolbar';
 import BookmarksDrawer from '@/components/ambient/BookmarksDrawer';
 import PartnerCursor from '@/components/collaboration/PartnerCursor';
-import PresenceIndicator from '@/components/collaboration/PresenceIndicator';
 import type { PartnerCursorState, CanvasElement, StrokeElement } from '@/types';
 
 const InfiniteCanvas = dynamic(
@@ -33,6 +32,7 @@ export default function Home() {
   const [dbLoaded, setDbLoaded] = useState(false);
   const [animDone, setAnimDone] = useState(false);
   const [partnerCursors, setPartnerCursors] = useState<Record<string, PartnerCursorState>>({});
+  const [uiVisible, setUiVisible] = useState(true);
 
   const timeOfDay = useTimeOfDay();
 
@@ -160,10 +160,6 @@ export default function Home() {
     return <div className="h-screen w-screen bg-[#6b5240]" />;
   }
 
-  // Check if partner is online
-  const isPartnerOnline = Object.keys(partnerCursors).length > 0;
-  const partnerName = Object.values(partnerCursors)[0]?.displayName || 'Your person';
-
   return (
     <main className="relative h-screen w-screen overflow-hidden">
       {isLoading && <LoadingCover onComplete={handleLoadingComplete} />}
@@ -175,14 +171,41 @@ export default function Home() {
       <DynamicLighting />
       <DustParticles />
       <Vignette intensity={vignetteIntensity} />
-      <BookmarksDrawer />
-      <StationeryToolbar />
+      {uiVisible && <BookmarksDrawer />}
+      {uiVisible && <StationeryToolbar />}
 
-      {/* Render Presence and Partner Cursors */}
-      <PresenceIndicator partnerOnline={isPartnerOnline} partnerName={partnerName} />
+      {/* Partner Cursors */}
       {Object.values(partnerCursors).map((cursor) => (
         <PartnerCursor key={cursor.userId} cursor={cursor} camera={camera} />
       ))}
+
+      {/* Toggle UI visibility button */}
+      <button
+        onClick={() => setUiVisible(!uiVisible)}
+        className="fixed top-4 left-4 z-50 w-8 h-8 rounded-full flex items-center justify-center cursor-pointer transition-all hover:scale-110"
+        style={{
+          background: 'rgba(250, 248, 242, 0.6)',
+          backdropFilter: 'blur(8px)',
+          border: '1px solid rgba(139, 107, 74, 0.3)',
+          boxShadow: '0 2px 8px rgba(44, 31, 20, 0.15)',
+        }}
+        title={uiVisible ? 'Hide toolbar & bookmark' : 'Show toolbar & bookmark'}
+      >
+        <svg viewBox="0 0 24 24" className="w-4 h-4 fill-none stroke-[#5c4a35]" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+          {uiVisible ? (
+            <>
+              <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94" />
+              <path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19" />
+              <line x1="1" y1="1" x2="23" y2="23" />
+            </>
+          ) : (
+            <>
+              <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" />
+              <circle cx="12" cy="12" r="3" />
+            </>
+          )}
+        </svg>
+      </button>
     </main>
   );
 }
