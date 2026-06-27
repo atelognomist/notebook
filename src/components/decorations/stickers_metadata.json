@@ -2,661 +2,1375 @@
   {
     "name": "Sticker 1",
     "svg": "/stickers/sticker_1.png",
-    "w": 100,
-    "h": 64
+    "w": 90,
+    "h": 56
   },
   {
     "name": "Sticker 2",
     "svg": "/stickers/sticker_2.png",
-    "w": 100,
-    "h": 128
+    "w": 90,
+    "h": 85
   },
   {
     "name": "Sticker 3",
     "svg": "/stickers/sticker_3.png",
-    "w": 100,
-    "h": 96
+    "w": 90,
+    "h": 91
   },
   {
     "name": "Sticker 4",
     "svg": "/stickers/sticker_4.png",
-    "w": 100,
-    "h": 53
+    "w": 90,
+    "h": 117
   },
   {
     "name": "Sticker 5",
     "svg": "/stickers/sticker_5.png",
-    "w": 100,
-    "h": 127
+    "w": 90,
+    "h": 86
   },
   {
     "name": "Sticker 6",
     "svg": "/stickers/sticker_6.png",
-    "w": 100,
-    "h": 211
+    "w": 90,
+    "h": 79
   },
   {
     "name": "Sticker 7",
     "svg": "/stickers/sticker_7.png",
-    "w": 100,
-    "h": 61
+    "w": 90,
+    "h": 124
   },
   {
     "name": "Sticker 8",
     "svg": "/stickers/sticker_8.png",
-    "w": 100,
-    "h": 133
+    "w": 90,
+    "h": 48
   },
   {
     "name": "Sticker 9",
     "svg": "/stickers/sticker_9.png",
-    "w": 100,
-    "h": 243
+    "w": 90,
+    "h": 71
   },
   {
     "name": "Sticker 10",
     "svg": "/stickers/sticker_10.png",
-    "w": 100,
-    "h": 59
+    "w": 90,
+    "h": 45
   },
   {
     "name": "Sticker 11",
     "svg": "/stickers/sticker_11.png",
-    "w": 100,
-    "h": 49
+    "w": 90,
+    "h": 116
   },
   {
     "name": "Sticker 12",
     "svg": "/stickers/sticker_12.png",
-    "w": 100,
-    "h": 129
+    "w": 90,
+    "h": 117
   },
   {
     "name": "Sticker 13",
     "svg": "/stickers/sticker_13.png",
-    "w": 100,
-    "h": 100
+    "w": 90,
+    "h": 229
   },
   {
     "name": "Sticker 14",
     "svg": "/stickers/sticker_14.png",
-    "w": 100,
-    "h": 66
+    "w": 90,
+    "h": 84
   },
   {
     "name": "Sticker 15",
     "svg": "/stickers/sticker_15.png",
-    "w": 100,
-    "h": 184
+    "w": 90,
+    "h": 89
   },
   {
     "name": "Sticker 16",
     "svg": "/stickers/sticker_16.png",
-    "w": 100,
-    "h": 151
+    "w": 90,
+    "h": 96
   },
   {
     "name": "Sticker 17",
     "svg": "/stickers/sticker_17.png",
-    "w": 100,
-    "h": 77
+    "w": 90,
+    "h": 89
   },
   {
     "name": "Sticker 18",
     "svg": "/stickers/sticker_18.png",
-    "w": 100,
-    "h": 91
+    "w": 90,
+    "h": 127
   },
   {
     "name": "Sticker 19",
     "svg": "/stickers/sticker_19.png",
-    "w": 100,
-    "h": 123
+    "w": 90,
+    "h": 53
   },
   {
     "name": "Sticker 20",
     "svg": "/stickers/sticker_20.png",
-    "w": 100,
-    "h": 112
+    "w": 90,
+    "h": 41
   },
   {
     "name": "Sticker 21",
     "svg": "/stickers/sticker_21.png",
-    "w": 100,
-    "h": 135
+    "w": 90,
+    "h": 144
   },
   {
     "name": "Sticker 22",
     "svg": "/stickers/sticker_22.png",
-    "w": 100,
-    "h": 127
+    "w": 90,
+    "h": 146
   },
   {
     "name": "Sticker 23",
     "svg": "/stickers/sticker_23.png",
-    "w": 100,
-    "h": 138
+    "w": 90,
+    "h": 189
   },
   {
     "name": "Sticker 24",
     "svg": "/stickers/sticker_24.png",
-    "w": 100,
-    "h": 95
+    "w": 90,
+    "h": 73
   },
   {
     "name": "Sticker 25",
     "svg": "/stickers/sticker_25.png",
-    "w": 100,
-    "h": 97
+    "w": 90,
+    "h": 115
   },
   {
     "name": "Sticker 26",
     "svg": "/stickers/sticker_26.png",
-    "w": 100,
-    "h": 75
+    "w": 90,
+    "h": 90
   },
   {
     "name": "Sticker 27",
     "svg": "/stickers/sticker_27.png",
-    "w": 100,
-    "h": 95
+    "w": 90,
+    "h": 36
   },
   {
     "name": "Sticker 28",
     "svg": "/stickers/sticker_28.png",
-    "w": 100,
-    "h": 99
+    "w": 90,
+    "h": 101
   },
   {
     "name": "Sticker 29",
     "svg": "/stickers/sticker_29.png",
-    "w": 100,
-    "h": 134
+    "w": 90,
+    "h": 93
   },
   {
     "name": "Sticker 30",
     "svg": "/stickers/sticker_30.png",
-    "w": 100,
-    "h": 50
+    "w": 90,
+    "h": 169
   },
   {
     "name": "Sticker 31",
     "svg": "/stickers/sticker_31.png",
-    "w": 100,
-    "h": 86
+    "w": 90,
+    "h": 133
   },
   {
     "name": "Sticker 32",
     "svg": "/stickers/sticker_32.png",
-    "w": 100,
-    "h": 98
+    "w": 90,
+    "h": 75
   },
   {
     "name": "Sticker 33",
     "svg": "/stickers/sticker_33.png",
-    "w": 100,
-    "h": 111
+    "w": 90,
+    "h": 121
   },
   {
     "name": "Sticker 34",
     "svg": "/stickers/sticker_34.png",
-    "w": 100,
-    "h": 101
+    "w": 90,
+    "h": 85
   },
   {
     "name": "Sticker 35",
     "svg": "/stickers/sticker_35.png",
-    "w": 100,
-    "h": 132
+    "w": 90,
+    "h": 93
   },
   {
     "name": "Sticker 36",
     "svg": "/stickers/sticker_36.png",
-    "w": 100,
-    "h": 113
+    "w": 90,
+    "h": 80
   },
   {
     "name": "Sticker 37",
     "svg": "/stickers/sticker_37.png",
-    "w": 100,
-    "h": 148
+    "w": 90,
+    "h": 78
   },
   {
     "name": "Sticker 38",
     "svg": "/stickers/sticker_38.png",
-    "w": 100,
-    "h": 105
+    "w": 90,
+    "h": 93
   },
   {
     "name": "Sticker 39",
     "svg": "/stickers/sticker_39.png",
-    "w": 100,
-    "h": 109
+    "w": 90,
+    "h": 83
   },
   {
     "name": "Sticker 40",
     "svg": "/stickers/sticker_40.png",
-    "w": 100,
-    "h": 96
+    "w": 90,
+    "h": 90
   },
   {
     "name": "Sticker 41",
     "svg": "/stickers/sticker_41.png",
-    "w": 100,
-    "h": 100
+    "w": 90,
+    "h": 76
   },
   {
     "name": "Sticker 42",
     "svg": "/stickers/sticker_42.png",
-    "w": 100,
-    "h": 164
+    "w": 90,
+    "h": 118
   },
   {
     "name": "Sticker 43",
     "svg": "/stickers/sticker_43.png",
-    "w": 100,
-    "h": 129
+    "w": 90,
+    "h": 79
   },
   {
     "name": "Sticker 44",
     "svg": "/stickers/sticker_44.png",
-    "w": 100,
-    "h": 105
+    "w": 90,
+    "h": 90
   },
   {
     "name": "Sticker 45",
     "svg": "/stickers/sticker_45.png",
-    "w": 100,
-    "h": 116
+    "w": 90,
+    "h": 122
   },
   {
     "name": "Sticker 46",
     "svg": "/stickers/sticker_46.png",
-    "w": 100,
-    "h": 61
+    "w": 90,
+    "h": 90
   },
   {
     "name": "Sticker 47",
     "svg": "/stickers/sticker_47.png",
-    "w": 100,
-    "h": 103
+    "w": 90,
+    "h": 86
   },
   {
     "name": "Sticker 48",
     "svg": "/stickers/sticker_48.png",
-    "w": 100,
-    "h": 98
+    "w": 90,
+    "h": 90
   },
   {
     "name": "Sticker 49",
     "svg": "/stickers/sticker_49.png",
-    "w": 100,
-    "h": 98
+    "w": 90,
+    "h": 86
   },
   {
     "name": "Sticker 50",
     "svg": "/stickers/sticker_50.png",
-    "w": 100,
-    "h": 264
+    "w": 90,
+    "h": 122
   },
   {
     "name": "Sticker 51",
     "svg": "/stickers/sticker_51.png",
-    "w": 100,
-    "h": 266
+    "w": 90,
+    "h": 80
   },
   {
     "name": "Sticker 52",
     "svg": "/stickers/sticker_52.png",
-    "w": 100,
-    "h": 241
+    "w": 90,
+    "h": 90
   },
   {
     "name": "Sticker 53",
     "svg": "/stickers/sticker_53.png",
-    "w": 100,
-    "h": 104
+    "w": 90,
+    "h": 85
   },
   {
     "name": "Sticker 54",
     "svg": "/stickers/sticker_54.png",
-    "w": 100,
-    "h": 106
+    "w": 90,
+    "h": 319
   },
   {
     "name": "Sticker 55",
     "svg": "/stickers/sticker_55.png",
-    "w": 100,
-    "h": 104
+    "w": 90,
+    "h": 142
   },
   {
     "name": "Sticker 56",
     "svg": "/stickers/sticker_56.png",
-    "w": 100,
-    "h": 47
+    "w": 90,
+    "h": 155
   },
   {
     "name": "Sticker 57",
     "svg": "/stickers/sticker_57.png",
-    "w": 100,
-    "h": 64
+    "w": 90,
+    "h": 144
   },
   {
     "name": "Sticker 58",
     "svg": "/stickers/sticker_58.png",
-    "w": 100,
-    "h": 91
+    "w": 90,
+    "h": 90
   },
   {
     "name": "Sticker 59",
     "svg": "/stickers/sticker_59.png",
-    "w": 100,
-    "h": 86
+    "w": 90,
+    "h": 89
   },
   {
     "name": "Sticker 60",
     "svg": "/stickers/sticker_60.png",
-    "w": 100,
-    "h": 113
+    "w": 90,
+    "h": 123
   },
   {
     "name": "Sticker 61",
     "svg": "/stickers/sticker_61.png",
-    "w": 100,
-    "h": 110
+    "w": 90,
+    "h": 79
   },
   {
     "name": "Sticker 62",
     "svg": "/stickers/sticker_62.png",
-    "w": 100,
-    "h": 87
+    "w": 90,
+    "h": 94
   },
   {
     "name": "Sticker 63",
     "svg": "/stickers/sticker_63.png",
-    "w": 100,
-    "h": 86
+    "w": 90,
+    "h": 116
   },
   {
     "name": "Sticker 64",
     "svg": "/stickers/sticker_64.png",
-    "w": 100,
-    "h": 104
+    "w": 90,
+    "h": 84
   },
   {
     "name": "Sticker 65",
     "svg": "/stickers/sticker_65.png",
-    "w": 100,
-    "h": 103
+    "w": 90,
+    "h": 119
   },
   {
     "name": "Sticker 66",
     "svg": "/stickers/sticker_66.png",
-    "w": 100,
-    "h": 81
+    "w": 90,
+    "h": 80
   },
   {
     "name": "Sticker 67",
     "svg": "/stickers/sticker_67.png",
-    "w": 100,
-    "h": 99
+    "w": 90,
+    "h": 111
   },
   {
     "name": "Sticker 68",
     "svg": "/stickers/sticker_68.png",
-    "w": 100,
-    "h": 98
+    "w": 90,
+    "h": 147
   },
   {
     "name": "Sticker 69",
     "svg": "/stickers/sticker_69.png",
-    "w": 100,
-    "h": 142
+    "w": 90,
+    "h": 183
   },
   {
     "name": "Sticker 70",
     "svg": "/stickers/sticker_70.png",
-    "w": 100,
-    "h": 100
+    "w": 90,
+    "h": 79
   },
   {
     "name": "Sticker 71",
     "svg": "/stickers/sticker_71.png",
-    "w": 100,
-    "h": 250
+    "w": 90,
+    "h": 102
   },
   {
     "name": "Sticker 72",
     "svg": "/stickers/sticker_72.png",
-    "w": 100,
-    "h": 128
+    "w": 90,
+    "h": 88
   },
   {
     "name": "Sticker 73",
     "svg": "/stickers/sticker_73.png",
-    "w": 100,
-    "h": 109
+    "w": 90,
+    "h": 100
   },
   {
     "name": "Sticker 74",
     "svg": "/stickers/sticker_74.png",
-    "w": 100,
-    "h": 109
+    "w": 90,
+    "h": 91
   },
   {
     "name": "Sticker 75",
     "svg": "/stickers/sticker_75.png",
-    "w": 100,
-    "h": 101
+    "w": 90,
+    "h": 120
   },
   {
     "name": "Sticker 76",
     "svg": "/stickers/sticker_76.png",
-    "w": 100,
+    "w": 90,
     "h": 92
   },
   {
     "name": "Sticker 77",
     "svg": "/stickers/sticker_77.png",
-    "w": 100,
-    "h": 76
+    "w": 90,
+    "h": 100
   },
   {
     "name": "Sticker 78",
     "svg": "/stickers/sticker_78.png",
-    "w": 100,
-    "h": 69
+    "w": 90,
+    "h": 136
   },
   {
     "name": "Sticker 79",
     "svg": "/stickers/sticker_79.png",
-    "w": 100,
-    "h": 73
+    "w": 90,
+    "h": 95
   },
   {
     "name": "Sticker 80",
     "svg": "/stickers/sticker_80.png",
-    "w": 100,
-    "h": 87
+    "w": 90,
+    "h": 106
   },
   {
     "name": "Sticker 81",
     "svg": "/stickers/sticker_81.png",
-    "w": 100,
-    "h": 100
+    "w": 90,
+    "h": 86
   },
   {
     "name": "Sticker 82",
     "svg": "/stickers/sticker_82.png",
-    "w": 100,
-    "h": 93
+    "w": 90,
+    "h": 90
   },
   {
     "name": "Sticker 83",
     "svg": "/stickers/sticker_83.png",
-    "w": 100,
-    "h": 66
+    "w": 90,
+    "h": 150
   },
   {
     "name": "Sticker 84",
     "svg": "/stickers/sticker_84.png",
-    "w": 100,
-    "h": 110
+    "w": 90,
+    "h": 117
   },
   {
     "name": "Sticker 85",
     "svg": "/stickers/sticker_85.png",
-    "w": 100,
-    "h": 96
+    "w": 90,
+    "h": 94
   },
   {
     "name": "Sticker 86",
     "svg": "/stickers/sticker_86.png",
-    "w": 100,
-    "h": 143
+    "w": 90,
+    "h": 105
   },
   {
     "name": "Sticker 87",
     "svg": "/stickers/sticker_87.png",
-    "w": 100,
-    "h": 61
+    "w": 90,
+    "h": 54
   },
   {
     "name": "Sticker 88",
     "svg": "/stickers/sticker_88.png",
-    "w": 100,
-    "h": 150
+    "w": 90,
+    "h": 102
   },
   {
     "name": "Sticker 89",
     "svg": "/stickers/sticker_89.png",
-    "w": 100,
-    "h": 92
+    "w": 90,
+    "h": 99
   },
   {
     "name": "Sticker 90",
     "svg": "/stickers/sticker_90.png",
-    "w": 100,
-    "h": 71
+    "w": 90,
+    "h": 56
   },
   {
     "name": "Sticker 91",
     "svg": "/stickers/sticker_91.png",
-    "w": 100,
-    "h": 58
+    "w": 90,
+    "h": 60
   },
   {
     "name": "Sticker 92",
     "svg": "/stickers/sticker_92.png",
-    "w": 100,
-    "h": 105
+    "w": 90,
+    "h": 90
   },
   {
     "name": "Sticker 93",
     "svg": "/stickers/sticker_93.png",
-    "w": 100,
-    "h": 133
+    "w": 90,
+    "h": 90
   },
   {
     "name": "Sticker 94",
     "svg": "/stickers/sticker_94.png",
-    "w": 100,
-    "h": 94
+    "w": 90,
+    "h": 66
   },
   {
     "name": "Sticker 95",
     "svg": "/stickers/sticker_95.png",
-    "w": 100,
-    "h": 98
+    "w": 90,
+    "h": 92
   },
   {
     "name": "Sticker 96",
     "svg": "/stickers/sticker_96.png",
-    "w": 100,
-    "h": 123
+    "w": 90,
+    "h": 82
   },
   {
     "name": "Sticker 97",
     "svg": "/stickers/sticker_97.png",
-    "w": 100,
-    "h": 115
+    "w": 90,
+    "h": 90
   },
   {
     "name": "Sticker 98",
     "svg": "/stickers/sticker_98.png",
-    "w": 100,
-    "h": 111
+    "w": 90,
+    "h": 117
   },
   {
     "name": "Sticker 99",
     "svg": "/stickers/sticker_99.png",
-    "w": 100,
-    "h": 93
+    "w": 90,
+    "h": 96
   },
   {
     "name": "Sticker 100",
     "svg": "/stickers/sticker_100.png",
-    "w": 100,
-    "h": 133
+    "w": 90,
+    "h": 67
   },
   {
     "name": "Sticker 101",
     "svg": "/stickers/sticker_101.png",
-    "w": 100,
-    "h": 100
+    "w": 90,
+    "h": 45
   },
   {
     "name": "Sticker 102",
     "svg": "/stickers/sticker_102.png",
-    "w": 100,
-    "h": 96
+    "w": 90,
+    "h": 90
   },
   {
     "name": "Sticker 103",
     "svg": "/stickers/sticker_103.png",
-    "w": 100,
-    "h": 73
+    "w": 90,
+    "h": 66
   },
   {
     "name": "Sticker 104",
     "svg": "/stickers/sticker_104.png",
-    "w": 100,
-    "h": 96
+    "w": 90,
+    "h": 87
   },
   {
     "name": "Sticker 105",
     "svg": "/stickers/sticker_105.png",
-    "w": 100,
-    "h": 106
+    "w": 90,
+    "h": 47
   },
   {
     "name": "Sticker 106",
     "svg": "/stickers/sticker_106.png",
-    "w": 100,
-    "h": 90
+    "w": 90,
+    "h": 73
   },
   {
     "name": "Sticker 107",
     "svg": "/stickers/sticker_107.png",
-    "w": 100,
-    "h": 75
+    "w": 90,
+    "h": 86
   },
   {
     "name": "Sticker 108",
     "svg": "/stickers/sticker_108.png",
-    "w": 100,
-    "h": 97
+    "w": 90,
+    "h": 84
   },
   {
     "name": "Sticker 109",
     "svg": "/stickers/sticker_109.png",
-    "w": 100,
-    "h": 123
+    "w": 90,
+    "h": 99
   },
   {
     "name": "Sticker 110",
     "svg": "/stickers/sticker_110.png",
-    "w": 100,
+    "w": 90,
+    "h": 83
+  },
+  {
+    "name": "Sticker 111",
+    "svg": "/stickers/sticker_111.png",
+    "w": 90,
+    "h": 97
+  },
+  {
+    "name": "Sticker 112",
+    "svg": "/stickers/sticker_112.png",
+    "w": 90,
+    "h": 116
+  },
+  {
+    "name": "Sticker 113",
+    "svg": "/stickers/sticker_113.png",
+    "w": 90,
+    "h": 78
+  },
+  {
+    "name": "Sticker 114",
+    "svg": "/stickers/sticker_114.png",
+    "w": 90,
+    "h": 84
+  },
+  {
+    "name": "Sticker 115",
+    "svg": "/stickers/sticker_115.png",
+    "w": 90,
+    "h": 116
+  },
+  {
+    "name": "Sticker 116",
+    "svg": "/stickers/sticker_116.png",
+    "w": 90,
+    "h": 117
+  },
+  {
+    "name": "Sticker 117",
+    "svg": "/stickers/sticker_117.png",
+    "w": 90,
+    "h": 50
+  },
+  {
+    "name": "Sticker 118",
+    "svg": "/stickers/sticker_118.png",
+    "w": 90,
+    "h": 72
+  },
+  {
+    "name": "Sticker 119",
+    "svg": "/stickers/sticker_119.png",
+    "w": 90,
+    "h": 78
+  },
+  {
+    "name": "Sticker 120",
+    "svg": "/stickers/sticker_120.png",
+    "w": 90,
+    "h": 52
+  },
+  {
+    "name": "Sticker 121",
+    "svg": "/stickers/sticker_121.png",
+    "w": 90,
+    "h": 100
+  },
+  {
+    "name": "Sticker 122",
+    "svg": "/stickers/sticker_122.png",
+    "w": 90,
+    "h": 41
+  },
+  {
+    "name": "Sticker 123",
+    "svg": "/stickers/sticker_123.png",
+    "w": 90,
+    "h": 93
+  },
+  {
+    "name": "Sticker 124",
+    "svg": "/stickers/sticker_124.png",
+    "w": 90,
+    "h": 84
+  },
+  {
+    "name": "Sticker 125",
+    "svg": "/stickers/sticker_125.png",
+    "w": 90,
+    "h": 87
+  },
+  {
+    "name": "Sticker 126",
+    "svg": "/stickers/sticker_126.png",
+    "w": 90,
+    "h": 50
+  },
+  {
+    "name": "Sticker 127",
+    "svg": "/stickers/sticker_127.png",
+    "w": 90,
+    "h": 103
+  },
+  {
+    "name": "Sticker 128",
+    "svg": "/stickers/sticker_128.png",
+    "w": 90,
+    "h": 159
+  },
+  {
+    "name": "Sticker 129",
+    "svg": "/stickers/sticker_129.png",
+    "w": 90,
+    "h": 69
+  },
+  {
+    "name": "Sticker 130",
+    "svg": "/stickers/sticker_130.png",
+    "w": 90,
+    "h": 61
+  },
+  {
+    "name": "Sticker 131",
+    "svg": "/stickers/sticker_131.png",
+    "w": 90,
+    "h": 52
+  },
+  {
+    "name": "Sticker 132",
+    "svg": "/stickers/sticker_132.png",
+    "w": 90,
+    "h": 70
+  },
+  {
+    "name": "Sticker 133",
+    "svg": "/stickers/sticker_133.png",
+    "w": 90,
+    "h": 100
+  },
+  {
+    "name": "Sticker 134",
+    "svg": "/stickers/sticker_134.png",
+    "w": 90,
+    "h": 77
+  },
+  {
+    "name": "Sticker 135",
+    "svg": "/stickers/sticker_135.png",
+    "w": 90,
+    "h": 74
+  },
+  {
+    "name": "Sticker 136",
+    "svg": "/stickers/sticker_136.png",
+    "w": 90,
     "h": 127
+  },
+  {
+    "name": "Sticker 137",
+    "svg": "/stickers/sticker_137.png",
+    "w": 90,
+    "h": 81
+  },
+  {
+    "name": "Sticker 138",
+    "svg": "/stickers/sticker_138.png",
+    "w": 90,
+    "h": 114
+  },
+  {
+    "name": "Sticker 139",
+    "svg": "/stickers/sticker_139.png",
+    "w": 90,
+    "h": 49
+  },
+  {
+    "name": "Sticker 140",
+    "svg": "/stickers/sticker_140.png",
+    "w": 90,
+    "h": 68
+  },
+  {
+    "name": "Sticker 141",
+    "svg": "/stickers/sticker_141.png",
+    "w": 90,
+    "h": 94
+  },
+  {
+    "name": "Sticker 142",
+    "svg": "/stickers/sticker_142.png",
+    "w": 90,
+    "h": 86
+  },
+  {
+    "name": "Sticker 143",
+    "svg": "/stickers/sticker_143.png",
+    "w": 90,
+    "h": 44
+  },
+  {
+    "name": "Sticker 144",
+    "svg": "/stickers/sticker_144.png",
+    "w": 90,
+    "h": 100
+  },
+  {
+    "name": "Sticker 145",
+    "svg": "/stickers/sticker_145.png",
+    "w": 90,
+    "h": 45
+  },
+  {
+    "name": "Sticker 146",
+    "svg": "/stickers/sticker_146.png",
+    "w": 90,
+    "h": 53
+  },
+  {
+    "name": "Sticker 147",
+    "svg": "/stickers/sticker_147.png",
+    "w": 90,
+    "h": 82
+  },
+  {
+    "name": "Sticker 148",
+    "svg": "/stickers/sticker_148.png",
+    "w": 90,
+    "h": 36
+  },
+  {
+    "name": "Sticker 149",
+    "svg": "/stickers/sticker_149.png",
+    "w": 90,
+    "h": 75
+  },
+  {
+    "name": "Sticker 150",
+    "svg": "/stickers/sticker_150.png",
+    "w": 90,
+    "h": 58
+  },
+  {
+    "name": "Sticker 151",
+    "svg": "/stickers/sticker_151.png",
+    "w": 90,
+    "h": 109
+  },
+  {
+    "name": "Sticker 152",
+    "svg": "/stickers/sticker_152.png",
+    "w": 90,
+    "h": 53
+  },
+  {
+    "name": "Sticker 153",
+    "svg": "/stickers/sticker_153.png",
+    "w": 90,
+    "h": 90
+  },
+  {
+    "name": "Sticker 154",
+    "svg": "/stickers/sticker_154.png",
+    "w": 90,
+    "h": 87
+  },
+  {
+    "name": "Sticker 155",
+    "svg": "/stickers/sticker_155.png",
+    "w": 90,
+    "h": 67
+  },
+  {
+    "name": "Sticker 156",
+    "svg": "/stickers/sticker_156.png",
+    "w": 90,
+    "h": 94
+  },
+  {
+    "name": "Sticker 157",
+    "svg": "/stickers/sticker_157.png",
+    "w": 90,
+    "h": 90
+  },
+  {
+    "name": "Sticker 158",
+    "svg": "/stickers/sticker_158.png",
+    "w": 90,
+    "h": 54
+  },
+  {
+    "name": "Sticker 159",
+    "svg": "/stickers/sticker_159.png",
+    "w": 90,
+    "h": 119
+  },
+  {
+    "name": "Sticker 160",
+    "svg": "/stickers/sticker_160.png",
+    "w": 90,
+    "h": 140
+  },
+  {
+    "name": "Sticker 161",
+    "svg": "/stickers/sticker_161.png",
+    "w": 90,
+    "h": 95
+  },
+  {
+    "name": "Sticker 162",
+    "svg": "/stickers/sticker_162.png",
+    "w": 90,
+    "h": 66
+  },
+  {
+    "name": "Sticker 163",
+    "svg": "/stickers/sticker_163.png",
+    "w": 90,
+    "h": 90
+  },
+  {
+    "name": "Sticker 164",
+    "svg": "/stickers/sticker_164.png",
+    "w": 90,
+    "h": 41
+  },
+  {
+    "name": "Sticker 165",
+    "svg": "/stickers/sticker_165.png",
+    "w": 90,
+    "h": 47
+  },
+  {
+    "name": "Sticker 166",
+    "svg": "/stickers/sticker_166.png",
+    "w": 90,
+    "h": 34
+  },
+  {
+    "name": "Sticker 167",
+    "svg": "/stickers/sticker_167.png",
+    "w": 90,
+    "h": 39
+  },
+  {
+    "name": "Sticker 168",
+    "svg": "/stickers/sticker_168.png",
+    "w": 90,
+    "h": 107
+  },
+  {
+    "name": "Sticker 169",
+    "svg": "/stickers/sticker_169.png",
+    "w": 90,
+    "h": 86
+  },
+  {
+    "name": "Sticker 170",
+    "svg": "/stickers/sticker_170.png",
+    "w": 90,
+    "h": 46
+  },
+  {
+    "name": "Sticker 171",
+    "svg": "/stickers/sticker_171.png",
+    "w": 90,
+    "h": 62
+  },
+  {
+    "name": "Sticker 172",
+    "svg": "/stickers/sticker_172.png",
+    "w": 90,
+    "h": 71
+  },
+  {
+    "name": "Sticker 173",
+    "svg": "/stickers/sticker_173.png",
+    "w": 90,
+    "h": 90
+  },
+  {
+    "name": "Sticker 174",
+    "svg": "/stickers/sticker_174.png",
+    "w": 90,
+    "h": 77
+  },
+  {
+    "name": "Sticker 175",
+    "svg": "/stickers/sticker_175.png",
+    "w": 90,
+    "h": 87
+  },
+  {
+    "name": "Sticker 176",
+    "svg": "/stickers/sticker_176.png",
+    "w": 90,
+    "h": 37
+  },
+  {
+    "name": "Sticker 177",
+    "svg": "/stickers/sticker_177.png",
+    "w": 90,
+    "h": 93
+  },
+  {
+    "name": "Sticker 178",
+    "svg": "/stickers/sticker_178.png",
+    "w": 90,
+    "h": 44
+  },
+  {
+    "name": "Sticker 179",
+    "svg": "/stickers/sticker_179.png",
+    "w": 90,
+    "h": 89
+  },
+  {
+    "name": "Sticker 180",
+    "svg": "/stickers/sticker_180.png",
+    "w": 90,
+    "h": 88
+  },
+  {
+    "name": "Sticker 181",
+    "svg": "/stickers/sticker_181.png",
+    "w": 90,
+    "h": 129
+  },
+  {
+    "name": "Sticker 182",
+    "svg": "/stickers/sticker_182.png",
+    "w": 90,
+    "h": 90
+  },
+  {
+    "name": "Sticker 183",
+    "svg": "/stickers/sticker_183.png",
+    "w": 90,
+    "h": 232
+  },
+  {
+    "name": "Sticker 184",
+    "svg": "/stickers/sticker_184.png",
+    "w": 90,
+    "h": 116
+  },
+  {
+    "name": "Sticker 185",
+    "svg": "/stickers/sticker_185.png",
+    "w": 90,
+    "h": 98
+  },
+  {
+    "name": "Sticker 186",
+    "svg": "/stickers/sticker_186.png",
+    "w": 90,
+    "h": 98
+  },
+  {
+    "name": "Sticker 187",
+    "svg": "/stickers/sticker_187.png",
+    "w": 90,
+    "h": 91
+  },
+  {
+    "name": "Sticker 188",
+    "svg": "/stickers/sticker_188.png",
+    "w": 90,
+    "h": 81
+  },
+  {
+    "name": "Sticker 189",
+    "svg": "/stickers/sticker_189.png",
+    "w": 90,
+    "h": 67
+  },
+  {
+    "name": "Sticker 190",
+    "svg": "/stickers/sticker_190.png",
+    "w": 90,
+    "h": 61
+  },
+  {
+    "name": "Sticker 191",
+    "svg": "/stickers/sticker_191.png",
+    "w": 90,
+    "h": 64
+  },
+  {
+    "name": "Sticker 192",
+    "svg": "/stickers/sticker_192.png",
+    "w": 90,
+    "h": 78
+  },
+  {
+    "name": "Sticker 193",
+    "svg": "/stickers/sticker_193.png",
+    "w": 90,
+    "h": 90
+  },
+  {
+    "name": "Sticker 194",
+    "svg": "/stickers/sticker_194.png",
+    "w": 90,
+    "h": 83
+  },
+  {
+    "name": "Sticker 195",
+    "svg": "/stickers/sticker_195.png",
+    "w": 90,
+    "h": 58
+  },
+  {
+    "name": "Sticker 196",
+    "svg": "/stickers/sticker_196.png",
+    "w": 90,
+    "h": 100
+  },
+  {
+    "name": "Sticker 197",
+    "svg": "/stickers/sticker_197.png",
+    "w": 90,
+    "h": 86
+  },
+  {
+    "name": "Sticker 198",
+    "svg": "/stickers/sticker_198.png",
+    "w": 90,
+    "h": 127
+  },
+  {
+    "name": "Sticker 199",
+    "svg": "/stickers/sticker_199.png",
+    "w": 90,
+    "h": 53
+  },
+  {
+    "name": "Sticker 200",
+    "svg": "/stickers/sticker_200.png",
+    "w": 90,
+    "h": 138
+  },
+  {
+    "name": "Sticker 201",
+    "svg": "/stickers/sticker_201.png",
+    "w": 90,
+    "h": 81
+  },
+  {
+    "name": "Sticker 202",
+    "svg": "/stickers/sticker_202.png",
+    "w": 90,
+    "h": 62
+  },
+  {
+    "name": "Sticker 203",
+    "svg": "/stickers/sticker_203.png",
+    "w": 90,
+    "h": 121
+  },
+  {
+    "name": "Sticker 204",
+    "svg": "/stickers/sticker_204.png",
+    "w": 90,
+    "h": 50
+  },
+  {
+    "name": "Sticker 205",
+    "svg": "/stickers/sticker_205.png",
+    "w": 90,
+    "h": 90
+  },
+  {
+    "name": "Sticker 206",
+    "svg": "/stickers/sticker_206.png",
+    "w": 90,
+    "h": 106
+  },
+  {
+    "name": "Sticker 207",
+    "svg": "/stickers/sticker_207.png",
+    "w": 90,
+    "h": 121
+  },
+  {
+    "name": "Sticker 208",
+    "svg": "/stickers/sticker_208.png",
+    "w": 90,
+    "h": 86
+  },
+  {
+    "name": "Sticker 209",
+    "svg": "/stickers/sticker_209.png",
+    "w": 90,
+    "h": 84
+  },
+  {
+    "name": "Sticker 210",
+    "svg": "/stickers/sticker_210.png",
+    "w": 90,
+    "h": 88
+  },
+  {
+    "name": "Sticker 211",
+    "svg": "/stickers/sticker_211.png",
+    "w": 90,
+    "h": 112
+  },
+  {
+    "name": "Sticker 212",
+    "svg": "/stickers/sticker_212.png",
+    "w": 90,
+    "h": 104
+  },
+  {
+    "name": "Sticker 213",
+    "svg": "/stickers/sticker_213.png",
+    "w": 90,
+    "h": 101
+  },
+  {
+    "name": "Sticker 214",
+    "svg": "/stickers/sticker_214.png",
+    "w": 90,
+    "h": 83
+  },
+  {
+    "name": "Sticker 215",
+    "svg": "/stickers/sticker_215.png",
+    "w": 90,
+    "h": 72
+  },
+  {
+    "name": "Sticker 216",
+    "svg": "/stickers/sticker_216.png",
+    "w": 90,
+    "h": 121
+  },
+  {
+    "name": "Sticker 217",
+    "svg": "/stickers/sticker_217.png",
+    "w": 90,
+    "h": 38
+  },
+  {
+    "name": "Sticker 218",
+    "svg": "/stickers/sticker_218.png",
+    "w": 90,
+    "h": 92
+  },
+  {
+    "name": "Sticker 219",
+    "svg": "/stickers/sticker_219.png",
+    "w": 90,
+    "h": 87
+  },
+  {
+    "name": "Sticker 220",
+    "svg": "/stickers/sticker_220.png",
+    "w": 90,
+    "h": 36
+  },
+  {
+    "name": "Sticker 221",
+    "svg": "/stickers/sticker_221.png",
+    "w": 90,
+    "h": 65
+  },
+  {
+    "name": "Sticker 222",
+    "svg": "/stickers/sticker_222.png",
+    "w": 90,
+    "h": 86
+  },
+  {
+    "name": "Sticker 223",
+    "svg": "/stickers/sticker_223.png",
+    "w": 90,
+    "h": 93
+  },
+  {
+    "name": "Sticker 224",
+    "svg": "/stickers/sticker_224.png",
+    "w": 90,
+    "h": 80
+  },
+  {
+    "name": "Sticker 225",
+    "svg": "/stickers/sticker_225.png",
+    "w": 90,
+    "h": 90
+  },
+  {
+    "name": "Sticker 226",
+    "svg": "/stickers/sticker_226.png",
+    "w": 90,
+    "h": 66
+  },
+  {
+    "name": "Sticker 227",
+    "svg": "/stickers/sticker_227.png",
+    "w": 90,
+    "h": 87
+  },
+  {
+    "name": "Sticker 228",
+    "svg": "/stickers/sticker_228.png",
+    "w": 90,
+    "h": 112
+  },
+  {
+    "name": "Sticker 229",
+    "svg": "/stickers/sticker_229.png",
+    "w": 90,
+    "h": 116
   }
 ]
