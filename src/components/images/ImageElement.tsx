@@ -11,6 +11,7 @@ import { Image as KonvaImage } from 'react-konva';
 import Konva from 'konva';
 import { useCanvasStore } from '@/store/canvasStore';
 import type { ImageElement as ImageElementType } from '@/types';
+import { broadcastElementChange } from '@/lib/realtimeSync';
 
 interface Props {
   element: ImageElementType;
@@ -58,7 +59,6 @@ export default function CanvasImageElement({ element, isSelected, onSelect }: Pr
     const now = Date.now();
     if (now - lastDragBroadcastTime.current > 65) { // ~15fps
       lastDragBroadcastTime.current = now;
-      const { broadcastElementChange } = require('@/lib/realtimeSync');
       broadcastElementChange('UPDATE', {
         id: element.id,
         x: node.x(),

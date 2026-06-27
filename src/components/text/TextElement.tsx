@@ -12,6 +12,7 @@ import { Text, Group } from 'react-konva';
 import Konva from 'konva';
 import { useCanvasStore } from '@/store/canvasStore';
 import type { TextElement as TextElementType } from '@/types';
+import { broadcastElementChange } from '@/lib/realtimeSync';
 
 interface Props {
   element: TextElementType;
@@ -143,7 +144,6 @@ export default function CanvasTextElement({ element, isSelected, onSelect }: Pro
     const now = Date.now();
     if (now - lastDragBroadcastTime.current > 65) { // ~15fps
       lastDragBroadcastTime.current = now;
-      const { broadcastElementChange } = require('@/lib/realtimeSync');
       broadcastElementChange('UPDATE', {
         id: element.id,
         x: node.x(),

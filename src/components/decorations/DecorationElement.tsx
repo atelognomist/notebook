@@ -12,6 +12,7 @@ import { Image as KonvaImage } from 'react-konva';
 import Konva from 'konva';
 import { useCanvasStore } from '@/store/canvasStore';
 import type { DecorationElement as DecorationElementType } from '@/types';
+import { broadcastElementChange } from '@/lib/realtimeSync';
 
 interface Props {
   element: DecorationElementType;
@@ -74,7 +75,6 @@ export default function DecorationElement({ element, isSelected, onSelect }: Pro
     const now = Date.now();
     if (now - lastDragBroadcastTime.current > 65) { // ~15fps
       lastDragBroadcastTime.current = now;
-      const { broadcastElementChange } = require('@/lib/realtimeSync');
       broadcastElementChange('UPDATE', {
         id: element.id,
         x: node.x(),

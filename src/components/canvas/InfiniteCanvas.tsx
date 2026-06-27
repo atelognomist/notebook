@@ -17,6 +17,7 @@ import { useAuthStore } from '@/store/authStore';
 import NotebookPaper from './NotebookPaper';
 import DrawingLayer from '@/components/drawing/DrawingLayer';
 import ElementsLayer from '@/components/canvas/ElementsLayer';
+import { broadcastCursor } from '@/lib/realtimeSync';
 
 const ZOOM_SPEED = 1.08;
 const MIN_SCALE = 0.1;
@@ -224,7 +225,6 @@ export default function InfiniteCanvas() {
             const currentCamera = useCanvasStore.getState().camera;
             const worldX = (pos.x - currentCamera.x) / currentCamera.scale;
             const worldY = (pos.y - currentCamera.y) / currentCamera.scale;
-            const { broadcastCursor } = require('@/lib/realtimeSync');
             broadcastCursor(memberId, displayName || 'Visitor', worldX, worldY);
           }
         }

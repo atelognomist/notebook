@@ -15,6 +15,7 @@ import { Group, Rect, Image as KonvaImage, Text } from 'react-konva';
 import Konva from 'konva';
 import { useCanvasStore } from '@/store/canvasStore';
 import type { PolaroidElement } from '@/types';
+import { broadcastElementChange } from '@/lib/realtimeSync';
 
 interface Props {
   element: PolaroidElement;
@@ -103,7 +104,6 @@ export default function PolaroidFrame({ element, isSelected, onSelect }: Props) 
     const now = Date.now();
     if (now - lastDragBroadcastTime.current > 65) { // ~15fps
       lastDragBroadcastTime.current = now;
-      const { broadcastElementChange } = require('@/lib/realtimeSync');
       broadcastElementChange('UPDATE', {
         id: element.id,
         x: node.x(),

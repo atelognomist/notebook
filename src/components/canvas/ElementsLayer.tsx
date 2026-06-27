@@ -18,6 +18,7 @@ import CanvasTextElement from '@/components/text/TextElement';
 import CanvasImageElement from '@/components/images/ImageElement';
 import PolaroidFrame from '@/components/images/PolaroidFrame';
 import DecorationElement from '@/components/decorations/DecorationElement';
+import { broadcastElementChange } from '@/lib/realtimeSync';
 
 export default function ElementsLayer() {
   const elements = useCanvasStore(useShallow((s) => s.getVisibleElements()));
@@ -124,7 +125,6 @@ export default function ElementsLayer() {
       const now = Date.now();
       if (now - lastDragBroadcastTime.current > 65) {
         lastDragBroadcastTime.current = now;
-        const { broadcastElementChange } = require('@/lib/realtimeSync');
         selectedElementIds.forEach((id) => {
           const node = layer.findOne(`#${id}`);
           if (node) {
@@ -177,7 +177,6 @@ export default function ElementsLayer() {
       const now = Date.now();
       if (now - lastDragBroadcastTime.current > 65) {
         lastDragBroadcastTime.current = now;
-        const { broadcastElementChange } = require('@/lib/realtimeSync');
         broadcastElementChange('UPDATE', {
           id,
           x: target.x(),
