@@ -158,7 +158,7 @@ export default function BookmarksDrawer() {
                           <span 
                             className="text-[10px] text-[#a89680]"
                           >
-                            {formatTime(cp.timestamp)}
+                            {formatTime(cp.timestamp)}{cp.createdBy ? ` • by ${cp.createdBy}` : ''}
                           </span>
                         </div>
 
@@ -201,7 +201,7 @@ export default function BookmarksDrawer() {
                         whileHover={{ scale: 1.02, filter: 'brightness(1.1)' }}
                         whileTap={{ scale: 0.98 }}
                       >
-                        + Tag Current View
+                        Save the Moment
                       </motion.button>
                     ) : (
                       <motion.form

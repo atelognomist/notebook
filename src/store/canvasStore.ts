@@ -10,6 +10,7 @@ import { persist, createJSONStorage } from 'zustand/middleware';
 import type { CanvasElement, CameraState, Point, ViewportRect, UndoAction, StrokeElement, Checkpoint, HistoryItem } from '@/types';
 import { globalSpatialIndex } from '@/lib/spatialIndex';
 import { useAuthStore } from './authStore';
+import { broadcastCheckpoint } from '@/lib/realtimeSync';
 
 interface CanvasState {
   // Camera
@@ -72,6 +73,8 @@ interface CanvasState {
   // Actions — Checkpoints
   addCheckpoint: (name: string) => void;
   removeCheckpoint: (id: string) => void;
+  receiveCheckpoint: (checkpoint: Checkpoint) => void;
+  receiveRemoveCheckpoint: (id: string) => void;
 
   // Actions — History
   rollbackTo: (historyItemId: string) => Promise<void>;
@@ -1062,16 +1065,34 @@ export const useCanvasStore = create<CanvasState>()(
 
       addCheckpoint: (name) => {
         const { camera } = get();
+        const userName = useAuthStore.getState().displayName || 'Someone';
         const newCheckpoint: Checkpoint = {
           id: crypto.randomUUID(),
           name,
           camera: { ...camera },
           timestamp: new Date().toISOString(),
+          createdBy: userName,
         };
         set((s) => ({ checkpoints: [...s.checkpoints, newCheckpoint] }));
+        broadcastCheckpoint('ADD', newCheckpoint);
       },
 
       removeCheckpoint: (id) => {
+        const cp = get().checkpoints.find((c) => c.id === id);
+        set((s) => ({ checkpoints: s.checkpoints.filter((cp) => cp.id !== id) }));
+        if (cp) {
+          broadcastCheckpoint('REMOVE', cp);
+        }
+      },
+
+      receiveCheckpoint: (checkpoint) => {
+        set((s) => {
+          if (s.checkpoints.some((c) => c.id === checkpoint.id)) return s;
+          return { checkpoints: [...s.checkpoints, checkpoint] };
+        });
+      },
+
+      receiveRemoveCheckpoint: (id) => {
         set((s) => ({ checkpoints: s.checkpoints.filter((cp) => cp.id !== id) }));
       },
 

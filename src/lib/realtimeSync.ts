@@ -11,6 +11,7 @@ import type { CanvasElement, StrokeElement, PartnerCursorState } from '@/types';
 type CursorCallback = (cursor: PartnerCursorState) => void;
 type ElementCallback = (event: 'INSERT' | 'UPDATE' | 'DELETE', element: CanvasElement) => void;
 type StrokeCallback = (event: 'INSERT' | 'DELETE', stroke: StrokeElement) => void;
+type CheckpointCallback = (event: 'ADD' | 'REMOVE', checkpoint: any) => void;
 
 let channel: ReturnType<NonNullable<typeof supabase>['channel']> | null = null;
 
@@ -66,6 +67,7 @@ export function initRealtimeSync(
     onCursorMove?: CursorCallback;
     onElementChange?: ElementCallback;
     onStrokeChange?: StrokeCallback;
+    onCheckpointChange?: CheckpointCallback;
     onRollback?: () => void;
   }
 ) {
@@ -107,6 +109,15 @@ export function initRealtimeSync(
       const { event, stroke } = payload;
       console.log(`[Realtime] Received broadcast stroke-change ${event}:`, stroke.id);
       callbacks.onStrokeChange?.(event, stroke);
+    });
+  }
+
+  // Broadcast: checkpoints (instant sync)
+  if (callbacks.onCheckpointChange) {
+    channel.on('broadcast', { event: 'checkpoint-change' }, ({ payload }) => {
+      const { event, checkpoint } = payload;
+      console.log(`[Realtime] Received broadcast checkpoint-change ${event}:`, checkpoint.id);
+      callbacks.onCheckpointChange?.(event, checkpoint);
     });
   }
 
@@ -216,6 +227,18 @@ export function broadcastCursor(userId: string, displayName: string, x: number, 
       y,
       lastSeen: Date.now(),
     } as PartnerCursorState,
+  });
+}
+
+/**
+ * Broadcast checkpoint changes to partner.
+ */
+export function broadcastCheckpoint(event: 'ADD' | 'REMOVE', checkpoint: any) {
+  if (!channel) return;
+  channel.send({
+    type: 'broadcast',
+    event: 'checkpoint-change',
+    payload: { event, checkpoint },
   });
 }
 

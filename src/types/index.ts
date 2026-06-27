@@ -279,6 +279,7 @@ export interface Checkpoint {
   name: string;
   camera: { x: number; y: number; scale: number };
   timestamp: string;
+  createdBy?: string;
 }
 
 // ---------------------------------------------------------------------------

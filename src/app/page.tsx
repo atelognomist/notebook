@@ -116,6 +116,14 @@ export default function Home() {
           store.receiveRemoveStroke(stroke.id);
         }
       },
+      onCheckpointChange: (event: 'ADD' | 'REMOVE', checkpoint: any) => {
+        const store = useCanvasStore.getState();
+        if (event === 'ADD') {
+          store.receiveCheckpoint(checkpoint);
+        } else if (event === 'REMOVE') {
+          store.receiveRemoveCheckpoint(checkpoint.id);
+        }
+      },
       onRollback: () => {
         console.log('[Realtime] Partner triggered a rollback. Reloading...');
         const store = useCanvasStore.getState();
