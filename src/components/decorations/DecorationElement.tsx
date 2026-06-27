@@ -16,7 +16,7 @@ import type { DecorationElement as DecorationElementType } from '@/types';
 interface Props {
   element: DecorationElementType;
   isSelected: boolean;
-  onSelect: () => void;
+  onSelect: (e?: any) => void;
 }
 
 export default function DecorationElement({ element, isSelected, onSelect }: Props) {
@@ -25,16 +25,25 @@ export default function DecorationElement({ element, isSelected, onSelect }: Pro
   const [image, setImage] = useState<HTMLImageElement | null>(null);
   const nodeRef = useRef<Konva.Image>(null);
 
-  // Convert SVG string to Image
+  // Convert SVG string to Image or load direct image URL
   useEffect(() => {
-    const svgBlob = new Blob([element.svgContent], { type: 'image/svg+xml' });
-    const url = URL.createObjectURL(svgBlob);
-    const img = new window.Image();
-    img.onload = () => {
-      setImage(img);
-      URL.revokeObjectURL(url);
-    };
-    img.src = url;
+    if (element.svgContent.startsWith('<svg')) {
+      const svgBlob = new Blob([element.svgContent], { type: 'image/svg+xml' });
+      const url = URL.createObjectURL(svgBlob);
+      const img = new window.Image();
+      img.onload = () => {
+        setImage(img);
+        URL.revokeObjectURL(url);
+      };
+      img.src = url;
+    } else {
+      const img = new window.Image();
+      img.crossOrigin = 'anonymous';
+      img.onload = () => {
+        setImage(img);
+      };
+      img.src = element.svgContent;
+    }
   }, [element.svgContent]);
 
   const handleDragStart = useCallback(() => {

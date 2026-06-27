@@ -49,6 +49,8 @@ export default function InfiniteCanvas() {
 
   const stageRef = useRef<Konva.Stage | null>(null);
   const [dimensions, setDimensions] = useState({ width: 1, height: 1 });
+  const [selectionBox, setSelectionBox] = useState<{ x1: number; y1: number; x2: number; y2: number } | null>(null);
+  const setSelectedElements = useCanvasStore((s) => s.setSelectedElements);
 
   // Panning state (refs to avoid re-renders during drag)
   const isPanning = useRef(false);
@@ -81,8 +83,9 @@ export default function InfiniteCanvas() {
   // --- Keyboard Delete Shortcut ---
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
-      const selectedId = useCanvasStore.getState().selectedElementId;
-      if (!selectedId) return;
+      const state = useCanvasStore.getState();
+      const selectedIds = state.selectedElementIds;
+      if (selectedIds.length === 0) return;
 
       // Don't delete if user is typing in a textarea, input, or contenteditable field
       const activeEl = document.activeElement;
@@ -95,8 +98,12 @@ export default function InfiniteCanvas() {
 
       if (e.key === 'Delete' || e.key === 'Backspace') {
         e.preventDefault();
-        useCanvasStore.getState().removeElement(selectedId);
-        useCanvasStore.getState().setSelectedElement(null);
+        // Remove all selected elements
+        const userName = useAuthStore.getState().displayName || 'Someone';
+        selectedIds.forEach((id) => {
+          state.removeElement(id, `${userName} deleted selection`);
+        });
+        state.setSelectedElements([]);
       }
     };
 
@@ -165,14 +172,28 @@ export default function InfiniteCanvas() {
 
       if (isDrawingTool) return;
 
-      // Deselect when clicking empty space (the Stage itself)
       const isStage = e.target === stage;
+
+      // Selection box initiation in select mode on empty canvas
+      if (activeTool === 'select' && isStage) {
+        const pointer = stage.getPointerPosition();
+        if (pointer) {
+          const worldStart = {
+            x: (pointer.x - camera.x) / camera.scale,
+            y: (pointer.y - camera.y) / camera.scale
+          };
+          setSelectionBox({ x1: worldStart.x, y1: worldStart.y, x2: worldStart.x, y2: worldStart.y });
+          return;
+        }
+      }
+
+      // Deselect when clicking empty space (the Stage itself)
       if (isStage) {
-        useCanvasStore.getState().setSelectedElement(null);
+        useCanvasStore.getState().setSelectedElements([]);
       }
 
       // We only pan if activeTool is 'pan' or we clicked on empty space (Stage background)
-      const shouldPan = activeTool === 'pan' || isStage;
+      const shouldPan = activeTool === 'pan' || (isStage && activeTool !== 'select');
       if (!shouldPan) return;
 
       const pos = stage.getPointerPosition();
@@ -187,7 +208,7 @@ export default function InfiniteCanvas() {
         animFrameId.current = 0;
       }
     },
-    [isDrawingTool, activeTool]
+    [isDrawingTool, activeTool, camera]
   );
 
   const handleStageMouseMove = useCallback(
@@ -207,6 +228,19 @@ export default function InfiniteCanvas() {
             broadcastCursor(memberId, displayName || 'Visitor', worldX, worldY);
           }
         }
+      }
+
+      // If selection box is drawing
+      if (selectionBox && stageObj) {
+        const pointer = stageObj.getPointerPosition();
+        if (pointer) {
+          const worldCurrent = {
+            x: (pointer.x - camera.x) / camera.scale,
+            y: (pointer.y - camera.y) / camera.scale
+          };
+          setSelectionBox((prev) => prev ? { ...prev, x2: worldCurrent.x, y2: worldCurrent.y } : null);
+        }
+        return;
       }
 
       const touches = e.evt instanceof TouchEvent ? e.evt.touches : null;
@@ -255,7 +289,7 @@ export default function InfiniteCanvas() {
         y: state.camera.y + dy,
       });
     },
-    [setCamera, memberId, displayName]
+    [setCamera, memberId, displayName, selectionBox, camera]
   );
 
   const handleStageMouseUp = useCallback(() => {
@@ -263,6 +297,39 @@ export default function InfiniteCanvas() {
     touchStartDist.current = null;
     touchStartCenter.current = null;
     touchStartCamera.current = null;
+
+    if (selectionBox) {
+      setSelectionBox(null);
+      const x1 = Math.min(selectionBox.x1, selectionBox.x2);
+      const y1 = Math.min(selectionBox.y1, selectionBox.y2);
+      const x2 = Math.max(selectionBox.x1, selectionBox.x2);
+      const y2 = Math.max(selectionBox.y1, selectionBox.y2);
+
+      // Minimum selection box width/height threshold to prevent selection clear on micro-clicks
+      const dist = Math.sqrt(Math.pow(x2 - x1, 2) + Math.pow(y2 - y1, 2));
+      if (dist < 4) return;
+
+      const state = useCanvasStore.getState();
+      const allElements = Array.from(state.elements.values());
+      const matchingIds: string[] = [];
+
+      allElements.forEach((el) => {
+        const elWidth = ('width' in el ? el.width : 100) * el.scaleX;
+        const elHeight = ('height' in el ? el.height : 100) * el.scaleY;
+        const elX2 = el.x + elWidth;
+        const elY2 = el.y + elHeight;
+
+        const overlapX = el.x <= x2 && elX2 >= x1;
+        const overlapY = el.y <= y2 && elY2 >= y1;
+
+        if (overlapX && overlapY) {
+          matchingIds.push(el.id);
+        }
+      });
+
+      setSelectedElements(matchingIds);
+      return;
+    }
 
     if (!isPanning.current) return;
     isPanning.current = false;
@@ -294,7 +361,7 @@ export default function InfiniteCanvas() {
     ) {
       animFrameId.current = requestAnimationFrame(applyInertia);
     }
-  }, [setCamera]);
+  }, [setCamera, selectionBox, setSelectedElements]);
 
   useEffect(() => {
     return () => {
@@ -331,6 +398,20 @@ export default function InfiniteCanvas() {
         <NotebookPaper />
         <ElementsLayer />
         <DrawingLayer stageRef={stageRef} />
+        {selectionBox && (
+          <Layer>
+            <Rect
+              x={Math.min(selectionBox.x1, selectionBox.x2)}
+              y={Math.min(selectionBox.y1, selectionBox.y2)}
+              width={Math.abs(selectionBox.x2 - selectionBox.x1)}
+              height={Math.abs(selectionBox.y2 - selectionBox.y1)}
+              fill="rgba(201, 120, 58, 0.05)"
+              stroke="#c9783a"
+              strokeWidth={1.5 / camera.scale}
+              dash={[4 / camera.scale, 4 / camera.scale]}
+            />
+          </Layer>
+        )}
       </Stage>
     </div>
   );

@@ -12,6 +12,7 @@ import { motion, AnimatePresence } from 'motion/react';
 import { useCanvasStore } from '@/store/canvasStore';
 import { useAuthStore } from '@/store/authStore';
 import type { DecorationCategory, DecorationElement as DecorationType } from '@/types';
+import stickersMetadata from './stickers_metadata.json';
 
 // --- SVG Decoration Assets ---
 // Hand-drawn aesthetic with slightly imperfect paths
@@ -41,23 +42,7 @@ const DECORATIONS: Record<DecorationCategory, { name: string; svg: string; w: nu
       w: 30, h: 80,
     },
   ],
-  'sticker': [
-    {
-      name: 'Heart',
-      svg: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 60 55"><path d="M30 50 Q10 35 5 22 Q0 10 12 5 Q24 0 30 12 Q36 0 48 5 Q60 10 55 22 Q50 35 30 50Z" fill="#e87a8a" opacity="0.85" stroke="#c4606e" stroke-width="1"/></svg>`,
-      w: 60, h: 55,
-    },
-    {
-      name: 'Star',
-      svg: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 60 58"><path d="M30 3 L36 22 L56 22 L40 34 L46 54 L30 42 L14 54 L20 34 L4 22 L24 22Z" fill="#f5d76e" opacity="0.85" stroke="#c9a83a" stroke-width="1"/></svg>`,
-      w: 60, h: 58,
-    },
-    {
-      name: 'Flower',
-      svg: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 50 50"><circle cx="25" cy="15" r="10" fill="#f0a0b0" opacity="0.7"/><circle cx="15" cy="25" r="10" fill="#e8b0c0" opacity="0.7"/><circle cx="35" cy="25" r="10" fill="#e8b0c0" opacity="0.7"/><circle cx="20" cy="35" r="10" fill="#f0a0b0" opacity="0.7"/><circle cx="30" cy="35" r="10" fill="#f0a0b0" opacity="0.7"/><circle cx="25" cy="25" r="7" fill="#f5d76e" opacity="0.9"/></svg>`,
-      w: 50, h: 50,
-    },
-  ],
+  'sticker': stickersMetadata,
   'doodle': [
     {
       name: 'Underline Swirl',
@@ -195,10 +180,20 @@ export default function DecorationPalette({ isOpen, onClose }: DecorationPalette
                          bg-white border border-[#e8ddd0] hover:border-[#c9783a]
                          hover:shadow-md transition-all hover:scale-105 active:scale-95"
               >
-                <div
-                  className="w-full h-12 flex items-center justify-center"
-                  dangerouslySetInnerHTML={{ __html: item.svg }}
-                />
+                <div className="w-full h-12 flex items-center justify-center">
+                  {item.svg.startsWith('<svg') ? (
+                    <div
+                      className="w-full h-full flex items-center justify-center"
+                      dangerouslySetInnerHTML={{ __html: item.svg }}
+                    />
+                  ) : (
+                    <img
+                      src={item.svg}
+                      alt={item.name}
+                      className="max-w-full max-h-full object-contain pointer-events-none"
+                    />
+                  )}
+                </div>
                 <span
                   className="text-[11px] text-[#8b7a65]"
                   style={{ fontFamily: "'Caveat', cursive" }}

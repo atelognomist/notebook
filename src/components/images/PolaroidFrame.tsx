@@ -19,7 +19,7 @@ import type { PolaroidElement } from '@/types';
 interface Props {
   element: PolaroidElement;
   isSelected: boolean;
-  onSelect: () => void;
+  onSelect: (e?: any) => void;
 }
 
 // Polaroid proportions (classic Polaroid 600 ratio)

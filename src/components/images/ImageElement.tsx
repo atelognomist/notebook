@@ -15,7 +15,7 @@ import type { ImageElement as ImageElementType } from '@/types';
 interface Props {
   element: ImageElementType;
   isSelected: boolean;
-  onSelect: () => void;
+  onSelect: (e?: any) => void;
 }
 
 export default function CanvasImageElement({ element, isSelected, onSelect }: Props) {

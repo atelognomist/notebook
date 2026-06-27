@@ -16,7 +16,7 @@ import type { TextElement as TextElementType } from '@/types';
 interface Props {
   element: TextElementType;
   isSelected: boolean;
-  onSelect: () => void;
+  onSelect: (e?: any) => void;
 }
 
 export default function CanvasTextElement({ element, isSelected, onSelect }: Props) {

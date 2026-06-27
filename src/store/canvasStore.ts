@@ -19,6 +19,7 @@ interface CanvasState {
   // Elements
   elements: Map<string, CanvasElement>;
   selectedElementId: string | null;
+  selectedElementIds: string[];
 
   // Strokes
   strokes: StrokeElement[];
@@ -46,8 +47,11 @@ interface CanvasState {
   // Actions — Elements
   addElement: (element: CanvasElement) => void;
   updateElement: (id: string, updates: Partial<CanvasElement>, description?: string) => void;
+  updateElements: (updatesMap: Record<string, Partial<CanvasElement>>, description?: string) => void;
   removeElement: (id: string, description?: string) => void;
   setSelectedElement: (id: string | null) => void;
+  setSelectedElements: (ids: string[]) => void;
+  toggleSelectedElement: (id: string) => void;
   bringToFront: (id: string) => void;
   sendToBack: (id: string) => void;
 
@@ -187,6 +191,7 @@ export const useCanvasStore = create<CanvasState>()(
         return initialMap;
       })(),
       selectedElementId: null,
+      selectedElementIds: [],
       strokes: [],
       checkpoints: [],
       undoStack: [],
@@ -406,6 +411,87 @@ export const useCanvasStore = create<CanvasState>()(
         });
       },
 
+      updateElements: (updatesMap, description) => {
+        set((state) => {
+          const newElements = new Map(state.elements);
+          let updatedCount = 0;
+          let firstUpdatedType = '';
+
+          Object.entries(updatesMap).forEach(([id, updates]) => {
+            const el = state.elements.get(id);
+            if (el) {
+              const updated = { ...el, ...updates, updatedAt: new Date().toISOString() } as CanvasElement;
+              newElements.set(id, updated);
+              updatedCount++;
+              if (!firstUpdatedType) {
+                firstUpdatedType = el.type === 'text' ? 'text' : el.type === 'image' ? 'photo' : el.type === 'polaroid' ? 'Polaroid' : 'sticker';
+              }
+
+              // Update spatial index
+              globalSpatialIndex.update(id, {
+                x: updated.x,
+                y: updated.y,
+                width: ('width' in updated ? updated.width : 100) * updated.scaleX,
+                height: ('height' in updated ? updated.height : 100) * updated.scaleY,
+              });
+
+              // Sync to Supabase in background
+              import('@/lib/supabase').then(({ supabase, isSupabaseConfigured }) => {
+                const authNotebookId = useAuthStore.getState().notebookId;
+                if (isSupabaseConfigured() && supabase && authNotebookId) {
+                  const dbUpdates = {
+                    position_x: updated.x,
+                    position_y: updated.y,
+                    rotation: updated.rotation,
+                    scale_x: updated.scaleX,
+                    scale_y: updated.scaleY,
+                    z_index: updated.zIndex,
+                    data: { ...updated },
+                  };
+                  supabase.from('canvas_elements').update(dbUpdates).eq('id', id).then(({ error }) => {
+                    if (error) console.error('[Store] Error updating element in DB:', error);
+                  });
+                }
+              });
+
+              // Broadcast update in realtime
+              import('@/lib/realtimeSync').then(({ broadcastElementChange }) => {
+                broadcastElementChange('UPDATE', updated);
+              });
+            }
+          });
+
+          if (updatedCount === 0) return state;
+
+          // Create history item
+          const userName = useAuthStore.getState().displayName || 'Someone';
+          const finalDesc = description || (updatedCount === 1 
+            ? `${userName} modified a ${firstUpdatedType}`
+            : `${userName} modified ${updatedCount} items`);
+
+          const elementsState: Record<string, CanvasElement> = {};
+          newElements.forEach((item, id) => {
+            elementsState[id] = JSON.parse(JSON.stringify(item));
+          });
+          const strokesState = JSON.parse(JSON.stringify(state.strokes));
+
+          const historyItem: HistoryItem = {
+            id: crypto.randomUUID(),
+            actionType: 'update_element',
+            description: finalDesc,
+            timestamp: new Date().toISOString(),
+            userName,
+            elementsState,
+            strokesState,
+          };
+
+          return {
+            elements: newElements,
+            historyLog: [historyItem, ...state.historyLog.slice(0, 49)]
+          };
+        });
+      },
+
       removeElement: (id, description) => {
         set((state) => {
           const removedEl = state.elements.get(id);
@@ -453,12 +539,34 @@ export const useCanvasStore = create<CanvasState>()(
           return {
             elements: newElements,
             selectedElementId: state.selectedElementId === id ? null : state.selectedElementId,
+            selectedElementIds: state.selectedElementIds.filter((x) => x !== id),
             historyLog: [historyItem, ...state.historyLog.slice(0, 49)]
           };
         });
       },
 
-      setSelectedElement: (id) => set({ selectedElementId: id }),
+      setSelectedElement: (id) => set({ 
+        selectedElementId: id, 
+        selectedElementIds: id ? [id] : [] 
+      }),
+
+      setSelectedElements: (ids) => set({
+        selectedElementIds: ids,
+        selectedElementId: ids.length > 0 ? ids[0] : null
+      }),
+
+      toggleSelectedElement: (id) => {
+        set((state) => {
+          const isSelected = state.selectedElementIds.includes(id);
+          const newIds = isSelected
+            ? state.selectedElementIds.filter(item => item !== id)
+            : [...state.selectedElementIds, id];
+          return {
+            selectedElementIds: newIds,
+            selectedElementId: newIds.length > 0 ? newIds[0] : null
+          };
+        });
+      },
 
       bringToFront: (id) => {
         set((state) => {
