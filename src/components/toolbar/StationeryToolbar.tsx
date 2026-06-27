@@ -132,8 +132,10 @@ export default function StationeryToolbar() {
 
   const addElement = useCanvasStore((s) => s.addElement);
   const selectedElementId = useCanvasStore((s) => s.selectedElementId);
+  const updateElement = useCanvasStore((s) => s.updateElement);
   const removeElement = useCanvasStore((s) => s.removeElement);
   const setSelectedElement = useCanvasStore((s) => s.setSelectedElement);
+  const selectedElement = useCanvasStore((s) => s.elements.get(selectedElementId || ''));
   const camera = useCanvasStore((s) => s.camera);
   const viewportSize = useCanvasStore((s) => s.viewportSize);
   const memberId = useAuthStore((s) => s.memberId);
@@ -147,6 +149,13 @@ export default function StationeryToolbar() {
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const [copiedLink, setCopiedLink] = useState(false);
+
+  const handleColorChange = useCallback((newColor: string) => {
+    setColor(newColor);
+    if (selectedElement && selectedElement.type === 'text') {
+      updateElement(selectedElement.id, { color: newColor }, 'changed text color');
+    }
+  }, [selectedElement, updateElement, setColor]);
 
   const handleShareLink = useCallback(async () => {
     if (typeof window !== 'undefined') {
@@ -310,9 +319,13 @@ export default function StationeryToolbar() {
             className="fixed bottom-24 left-1/2 -translate-x-1/2 z-50"
           >
             <FontPicker
-              selectedFont={selectedFont}
+              selectedFont={selectedElement && selectedElement.type === 'text' ? selectedElement.fontFamily : selectedFont}
               onSelectFont={(f) => {
-                setSelectedFont(f);
+                if (selectedElement && selectedElement.type === 'text') {
+                  updateElement(selectedElement.id, { fontFamily: f }, 'changed font family');
+                } else {
+                  setSelectedFont(f);
+                }
                 setShowFontPicker(false);
               }}
             />
@@ -357,7 +370,7 @@ export default function StationeryToolbar() {
                     key={c}
                     colorCode={c}
                     isSelected={color === c}
-                    onClick={() => setColor(c)}
+                    onClick={() => handleColorChange(c)}
                   />
                 ))}
               </div>
@@ -371,7 +384,7 @@ export default function StationeryToolbar() {
                     key={c}
                     colorCode={c}
                     isSelected={color === c}
-                    onClick={() => setColor(c)}
+                    onClick={() => handleColorChange(c)}
                   />
                 ))}
               </div>
@@ -391,10 +404,168 @@ export default function StationeryToolbar() {
                 <input
                   type="color"
                   value={color}
-                  onChange={(e) => setColor(e.target.value)}
+                  onChange={(e) => handleColorChange(e.target.value)}
                   className="absolute inset-0 opacity-0 cursor-pointer"
                 />
               </div>
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      {/* Text formatting panel, visible when a text element is selected */}
+      <AnimatePresence>
+        {selectedElement && selectedElement.type === 'text' && (
+          <motion.div
+            initial={{ opacity: 0, y: 15, scale: 0.95 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={{ opacity: 0, y: 15, scale: 0.95 }}
+            transition={{ type: 'spring', damping: 20, stiffness: 250 }}
+            className="fixed bottom-24 left-1/2 -translate-x-1/2 z-40 px-4 py-2.5 rounded-xl flex items-center gap-4 select-none"
+            style={{
+              background: '#fcfaf5',
+              backgroundImage: 'radial-gradient(circle at 10px 10px, rgba(120, 100, 80, 0.03) 0%, transparent 100%)',
+              border: '2px solid #b8945f',
+              boxShadow: '0 8px 30px rgba(92, 74, 53, 0.3)',
+            }}
+          >
+            {/* Font Selector Trigger */}
+            <div className="relative">
+              <button
+                onClick={() => setShowFontPicker(!showFontPicker)}
+                className="px-3 py-1.5 rounded-lg border border-[#8b6b4a]/30 hover:bg-[#ebdcc8]/30 text-sm font-semibold text-[#5c4a35] transition-all flex items-center gap-1 cursor-pointer"
+                style={{ fontFamily: `'${selectedElement.fontFamily}', cursive` }}
+              >
+                <span>{selectedElement.fontFamily}</span>
+                <svg viewBox="0 0 24 24" className="w-3.5 h-3.5 fill-none stroke-current" strokeWidth="2.5">
+                  <polyline points="6 9 12 15 18 9" />
+                </svg>
+              </button>
+            </div>
+
+            {/* Divider */}
+            <div className="h-6 w-px bg-[#c4b8a0]/30" />
+
+            {/* Font Size control */}
+            <div className="flex items-center gap-2">
+              <span className="text-[10px] text-[#8b7a65] font-bold uppercase tracking-wider">Size</span>
+              <input
+                type="range"
+                min="12"
+                max="120"
+                value={selectedElement.fontSize}
+                onChange={(e) => updateElement(selectedElement.id, { fontSize: Number(e.target.value) }, 'changed font size')}
+                className="w-20 h-1 accent-[#2c1f14] cursor-pointer"
+                style={{ accentColor: '#8b6b4a' }}
+              />
+              <span className="text-xs font-semibold text-[#5c4a35] w-8 text-right">{selectedElement.fontSize}px</span>
+            </div>
+
+            {/* Divider */}
+            <div className="h-6 w-px bg-[#c4b8a0]/30" />
+
+            {/* Bold / Italic Toggles */}
+            <div className="flex gap-1">
+              {/* Bold */}
+              <button
+                onClick={() => {
+                  const isBold = selectedElement.fontStyle?.includes('bold') || false;
+                  const isItalic = selectedElement.fontStyle?.includes('italic') || false;
+                  let nextStyle: any = 'normal';
+                  if (!isBold && isItalic) nextStyle = 'bold italic';
+                  else if (!isBold && !isItalic) nextStyle = 'bold';
+                  else if (isBold && isItalic) nextStyle = 'italic';
+                  else if (isBold && !isItalic) nextStyle = 'normal';
+                  updateElement(selectedElement.id, { fontStyle: nextStyle }, 'toggled bold');
+                }}
+                className={`p-1.5 rounded-lg border transition-all cursor-pointer font-bold w-7 h-7 flex items-center justify-center text-sm
+                  ${selectedElement.fontStyle?.includes('bold')
+                    ? 'bg-[#8b6b4a]/20 border-[#8b6b4a] text-[#2c1f14]'
+                    : 'border-transparent hover:bg-[#ebdcc8]/30 text-[#8b7a65]'
+                  }`}
+                title="Bold"
+              >
+                B
+              </button>
+
+              {/* Italic */}
+              <button
+                onClick={() => {
+                  const isBold = selectedElement.fontStyle?.includes('bold') || false;
+                  const isItalic = selectedElement.fontStyle?.includes('italic') || false;
+                  let nextStyle: any = 'normal';
+                  if (!isItalic && isBold) nextStyle = 'bold italic';
+                  else if (!isItalic && !isBold) nextStyle = 'italic';
+                  else if (isItalic && isBold) nextStyle = 'bold';
+                  else if (isItalic && !isBold) nextStyle = 'normal';
+                  updateElement(selectedElement.id, { fontStyle: nextStyle }, 'toggled italic');
+                }}
+                className={`p-1.5 rounded-lg border transition-all cursor-pointer italic w-7 h-7 flex items-center justify-center text-sm
+                  ${selectedElement.fontStyle?.includes('italic')
+                    ? 'bg-[#8b6b4a]/20 border-[#8b6b4a] text-[#2c1f14]'
+                    : 'border-transparent hover:bg-[#ebdcc8]/30 text-[#8b7a65]'
+                  }`}
+                title="Italic"
+              >
+                I
+              </button>
+            </div>
+
+            {/* Divider */}
+            <div className="h-6 w-px bg-[#c4b8a0]/30" />
+
+            {/* Alignment Toggles */}
+            <div className="flex gap-1">
+              {/* Left */}
+              <button
+                onClick={() => updateElement(selectedElement.id, { align: 'left' }, 'changed alignment')}
+                className={`p-1.5 rounded-lg border transition-all cursor-pointer w-7 h-7 flex items-center justify-center
+                  ${(selectedElement.align || 'left') === 'left'
+                    ? 'bg-[#8b6b4a]/20 border-[#8b6b4a] text-[#2c1f14]'
+                    : 'border-transparent hover:bg-[#ebdcc8]/30 text-[#8b7a65]'
+                  }`}
+                title="Align Left"
+              >
+                <svg viewBox="0 0 24 24" className="w-4 h-4 fill-none stroke-current" strokeWidth="2.2">
+                  <line x1="21" y1="6" x2="3" y2="6" />
+                  <line x1="15" y1="12" x2="3" y2="12" />
+                  <line x1="17" y1="18" x2="3" y2="18" />
+                </svg>
+              </button>
+
+              {/* Center */}
+              <button
+                onClick={() => updateElement(selectedElement.id, { align: 'center' }, 'changed alignment')}
+                className={`p-1.5 rounded-lg border transition-all cursor-pointer w-7 h-7 flex items-center justify-center
+                  ${selectedElement.align === 'center'
+                    ? 'bg-[#8b6b4a]/20 border-[#8b6b4a] text-[#2c1f14]'
+                    : 'border-transparent hover:bg-[#ebdcc8]/30 text-[#8b7a65]'
+                  }`}
+                title="Align Center"
+              >
+                <svg viewBox="0 0 24 24" className="w-4 h-4 fill-none stroke-current" strokeWidth="2.2">
+                  <line x1="18" y1="6" x2="6" y2="6" />
+                  <line x1="21" y1="12" x2="3" y2="12" />
+                  <line x1="18" y1="18" x2="6" y2="18" />
+                </svg>
+              </button>
+
+              {/* Right */}
+              <button
+                onClick={() => updateElement(selectedElement.id, { align: 'right' }, 'changed alignment')}
+                className={`p-1.5 rounded-lg border transition-all cursor-pointer w-7 h-7 flex items-center justify-center
+                  ${selectedElement.align === 'right'
+                    ? 'bg-[#8b6b4a]/20 border-[#8b6b4a] text-[#2c1f14]'
+                    : 'border-transparent hover:bg-[#ebdcc8]/30 text-[#8b7a65]'
+                  }`}
+                title="Align Right"
+              >
+                <svg viewBox="0 0 24 24" className="w-4 h-4 fill-none stroke-current" strokeWidth="2.2">
+                  <line x1="21" y1="6" x2="3" y2="6" />
+                  <line x1="21" y1="12" x2="9" y2="12" />
+                  <line x1="21" y1="18" x2="7" y2="18" />
+                </svg>
+              </button>
             </div>
           </motion.div>
         )}
@@ -471,7 +642,7 @@ export default function StationeryToolbar() {
                       key={c}
                       colorCode={c}
                       isSelected={color === c}
-                      onClick={() => setColor(c)}
+                      onClick={() => handleColorChange(c)}
                     />
                   ))}
                   

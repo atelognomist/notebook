@@ -7,7 +7,7 @@
 
 import { create } from 'zustand';
 import { persist, createJSONStorage } from 'zustand/middleware';
-import type { CanvasElement, CameraState, Point, ViewportRect, UndoAction, StrokeElement, Checkpoint } from '@/types';
+import type { CanvasElement, CameraState, Point, ViewportRect, UndoAction, StrokeElement, Checkpoint, HistoryItem } from '@/types';
 import { globalSpatialIndex } from '@/lib/spatialIndex';
 import { useAuthStore } from './authStore';
 
@@ -30,6 +30,9 @@ interface CanvasState {
   undoStack: UndoAction[];
   redoStack: UndoAction[];
 
+  // History Log
+  historyLog: HistoryItem[];
+
   // Z-index counter
   nextZIndex: number;
 
@@ -42,8 +45,8 @@ interface CanvasState {
 
   // Actions — Elements
   addElement: (element: CanvasElement) => void;
-  updateElement: (id: string, updates: Partial<CanvasElement>) => void;
-  removeElement: (id: string) => void;
+  updateElement: (id: string, updates: Partial<CanvasElement>, description?: string) => void;
+  removeElement: (id: string, description?: string) => void;
   setSelectedElement: (id: string | null) => void;
   bringToFront: (id: string) => void;
   sendToBack: (id: string) => void;
@@ -65,6 +68,10 @@ interface CanvasState {
   // Actions — Checkpoints
   addCheckpoint: (name: string) => void;
   removeCheckpoint: (id: string) => void;
+
+  // Actions — History
+  rollbackTo: (historyItemId: string) => Promise<void>;
+  pushHistory: (actionType: HistoryItem['actionType'], description: string) => void;
 
   // Actions — Undo/Redo
   undo: () => void;
@@ -129,6 +136,7 @@ export const useCanvasStore = create<CanvasState>()(
       checkpoints: [],
       undoStack: [],
       redoStack: [],
+      historyLog: [],
       nextZIndex: 1,
 
       // ------- Camera -------
@@ -244,11 +252,37 @@ export const useCanvasStore = create<CanvasState>()(
             broadcastElementChange('INSERT', el);
           });
 
-          return { elements: newElements, nextZIndex: state.nextZIndex + 1, redoStack: [] };
+          // Create history item
+          const userName = useAuthStore.getState().displayName || 'Someone';
+          const typeLabel = el.type === 'text' ? 'text' : el.type === 'image' ? 'photo' : el.type === 'polaroid' ? 'Polaroid' : 'sticker';
+          const description = `${userName} added a ${typeLabel}`;
+
+          const elementsState: Record<string, CanvasElement> = {};
+          newElements.forEach((item, id) => {
+            elementsState[id] = JSON.parse(JSON.stringify(item));
+          });
+          const strokesState = JSON.parse(JSON.stringify(state.strokes));
+
+          const historyItem: HistoryItem = {
+            id: crypto.randomUUID(),
+            actionType: 'add_element',
+            description,
+            timestamp: new Date().toISOString(),
+            userName,
+            elementsState,
+            strokesState,
+          };
+
+          return { 
+            elements: newElements, 
+            nextZIndex: state.nextZIndex + 1, 
+            redoStack: [],
+            historyLog: [historyItem, ...state.historyLog.slice(0, 49)]
+          };
         });
       },
 
-      updateElement: (id, updates) => {
+      updateElement: (id, updates, description) => {
         set((state) => {
           const el = state.elements.get(id);
           if (!el) return state;
@@ -289,12 +323,39 @@ export const useCanvasStore = create<CanvasState>()(
             broadcastElementChange('UPDATE', updated);
           });
 
-          return { elements: newElements };
+          // Create history item
+          const userName = useAuthStore.getState().displayName || 'Someone';
+          const typeLabel = updated.type === 'text' ? 'text' : updated.type === 'image' ? 'photo' : updated.type === 'polaroid' ? 'Polaroid' : 'sticker';
+          const finalDesc = description || `${userName} modified a ${typeLabel}`;
+
+          const elementsState: Record<string, CanvasElement> = {};
+          newElements.forEach((item, id) => {
+            elementsState[id] = JSON.parse(JSON.stringify(item));
+          });
+          const strokesState = JSON.parse(JSON.stringify(state.strokes));
+
+          const historyItem: HistoryItem = {
+            id: crypto.randomUUID(),
+            actionType: 'update_element',
+            description: finalDesc,
+            timestamp: new Date().toISOString(),
+            userName,
+            elementsState,
+            strokesState,
+          };
+
+          return { 
+            elements: newElements,
+            historyLog: [historyItem, ...state.historyLog.slice(0, 49)]
+          };
         });
       },
 
-      removeElement: (id) => {
+      removeElement: (id, description) => {
         set((state) => {
+          const removedEl = state.elements.get(id);
+          if (!removedEl) return state;
+
           const newElements = new Map(state.elements);
           newElements.delete(id);
           globalSpatialIndex.remove(id);
@@ -313,9 +374,31 @@ export const useCanvasStore = create<CanvasState>()(
             broadcastElementChange('DELETE', { id } as any);
           });
 
+          // Create history item
+          const userName = useAuthStore.getState().displayName || 'Someone';
+          const typeLabel = removedEl.type === 'text' ? 'text' : removedEl.type === 'image' ? 'photo' : removedEl.type === 'polaroid' ? 'Polaroid' : 'sticker';
+          const finalDesc = description || `${userName} deleted a ${typeLabel}`;
+
+          const elementsState: Record<string, CanvasElement> = {};
+          newElements.forEach((item, id) => {
+            elementsState[id] = JSON.parse(JSON.stringify(item));
+          });
+          const strokesState = JSON.parse(JSON.stringify(state.strokes));
+
+          const historyItem: HistoryItem = {
+            id: crypto.randomUUID(),
+            actionType: 'delete_element',
+            description: finalDesc,
+            timestamp: new Date().toISOString(),
+            userName,
+            elementsState,
+            strokesState,
+          };
+
           return {
             elements: newElements,
             selectedElementId: state.selectedElementId === id ? null : state.selectedElementId,
+            historyLog: [historyItem, ...state.historyLog.slice(0, 49)]
           };
         });
       },
@@ -406,7 +489,31 @@ export const useCanvasStore = create<CanvasState>()(
             broadcastStrokeChange('INSERT', stroke);
           });
 
-          return { strokes: [...state.strokes, stroke] };
+          // Create history item
+          const userName = useAuthStore.getState().displayName || 'Someone';
+          const description = `${userName} added a drawing`;
+
+          const elementsState: Record<string, CanvasElement> = {};
+          state.elements.forEach((item, elId) => {
+            elementsState[elId] = JSON.parse(JSON.stringify(item));
+          });
+          const newStrokes = [...state.strokes, stroke];
+          const strokesState = JSON.parse(JSON.stringify(newStrokes));
+
+          const historyItem: HistoryItem = {
+            id: crypto.randomUUID(),
+            actionType: 'add_stroke',
+            description,
+            timestamp: new Date().toISOString(),
+            userName,
+            elementsState,
+            strokesState,
+          };
+
+          return { 
+            strokes: newStrokes,
+            historyLog: [historyItem, ...state.historyLog.slice(0, 49)]
+          };
         });
       },
 
@@ -426,7 +533,31 @@ export const useCanvasStore = create<CanvasState>()(
             broadcastStrokeChange('DELETE', { id } as any);
           });
 
-          return { strokes: state.strokes.filter((s) => s.id !== id) };
+          // Create history item
+          const userName = useAuthStore.getState().displayName || 'Someone';
+          const description = `${userName} erased a drawing`;
+
+          const elementsState: Record<string, CanvasElement> = {};
+          state.elements.forEach((item, elId) => {
+            elementsState[elId] = JSON.parse(JSON.stringify(item));
+          });
+          const newStrokes = state.strokes.filter((s) => s.id !== id);
+          const strokesState = JSON.parse(JSON.stringify(newStrokes));
+
+          const historyItem: HistoryItem = {
+            id: crypto.randomUUID(),
+            actionType: 'delete_stroke',
+            description,
+            timestamp: new Date().toISOString(),
+            userName,
+            elementsState,
+            strokesState,
+          };
+
+          return { 
+            strokes: newStrokes,
+            historyLog: [historyItem, ...state.historyLog.slice(0, 49)]
+          };
         });
       },
 
@@ -445,8 +576,33 @@ export const useCanvasStore = create<CanvasState>()(
             height: ('height' in element ? element.height : 100) * element.scaleY,
           });
 
+          // Create history item
+          const creator = element.createdBy === 'system' ? 'System' : (element.createdBy || 'Your partner');
+          const typeLabel = element.type === 'text' ? 'text' : element.type === 'image' ? 'photo' : element.type === 'polaroid' ? 'Polaroid' : 'sticker';
+          const description = `${creator} added a ${typeLabel}`;
+
+          const elementsState: Record<string, CanvasElement> = {};
+          newElements.forEach((item, id) => {
+            elementsState[id] = JSON.parse(JSON.stringify(item));
+          });
+          const strokesState = JSON.parse(JSON.stringify(state.strokes));
+
+          const historyItem: HistoryItem = {
+            id: crypto.randomUUID(),
+            actionType: 'add_element',
+            description,
+            timestamp: new Date().toISOString(),
+            userName: creator,
+            elementsState,
+            strokesState,
+          };
+
           const maxZ = Math.max(state.nextZIndex, element.zIndex + 1);
-          return { elements: newElements, nextZIndex: maxZ };
+          return { 
+            elements: newElements, 
+            nextZIndex: maxZ,
+            historyLog: [historyItem, ...state.historyLog.slice(0, 49)]
+          };
         });
       },
 
@@ -472,13 +628,38 @@ export const useCanvasStore = create<CanvasState>()(
 
       receiveRemoveElement: (id) => {
         set((state) => {
-          if (!state.elements.has(id)) return state;
+          const removedEl = state.elements.get(id);
+          if (!removedEl) return state;
+
           const newElements = new Map(state.elements);
           newElements.delete(id);
           globalSpatialIndex.remove(id);
+
+          // Create history item
+          const creator = removedEl.createdBy || 'Your partner';
+          const typeLabel = removedEl.type === 'text' ? 'text' : removedEl.type === 'image' ? 'photo' : removedEl.type === 'polaroid' ? 'Polaroid' : 'sticker';
+          const description = `${creator} deleted a ${typeLabel}`;
+
+          const elementsState: Record<string, CanvasElement> = {};
+          newElements.forEach((item, elId) => {
+            elementsState[elId] = JSON.parse(JSON.stringify(item));
+          });
+          const strokesState = JSON.parse(JSON.stringify(state.strokes));
+
+          const historyItem: HistoryItem = {
+            id: crypto.randomUUID(),
+            actionType: 'delete_element',
+            description,
+            timestamp: new Date().toISOString(),
+            userName: creator,
+            elementsState,
+            strokesState,
+          };
+
           return {
             elements: newElements,
             selectedElementId: state.selectedElementId === id ? null : state.selectedElementId,
+            historyLog: [historyItem, ...state.historyLog.slice(0, 49)]
           };
         });
       },
@@ -486,14 +667,67 @@ export const useCanvasStore = create<CanvasState>()(
       receiveAddStroke: (stroke) => {
         set((state) => {
           if (state.strokes.some((s) => s.id === stroke.id)) return state;
-          return { strokes: [...state.strokes, stroke] };
+          
+          const newStrokes = [...state.strokes, stroke];
+          
+          // Create history item
+          const creator = stroke.createdBy || 'Your partner';
+          const description = `${creator} added a drawing`;
+
+          const elementsState: Record<string, CanvasElement> = {};
+          state.elements.forEach((item, elId) => {
+            elementsState[elId] = JSON.parse(JSON.stringify(item));
+          });
+          const strokesState = JSON.parse(JSON.stringify(newStrokes));
+
+          const historyItem: HistoryItem = {
+            id: crypto.randomUUID(),
+            actionType: 'add_stroke',
+            description,
+            timestamp: new Date().toISOString(),
+            userName: creator,
+            elementsState,
+            strokesState,
+          };
+
+          return { 
+            strokes: newStrokes,
+            historyLog: [historyItem, ...state.historyLog.slice(0, 49)]
+          };
         });
       },
 
       receiveRemoveStroke: (id) => {
-        set((state) => ({
-          strokes: state.strokes.filter((s) => s.id !== id),
-        }));
+        set((state) => {
+          const exists = state.strokes.some((s) => s.id === id);
+          if (!exists) return state;
+
+          const newStrokes = state.strokes.filter((s) => s.id !== id);
+
+          // Create history item
+          const description = `Drawing erased`;
+
+          const elementsState: Record<string, CanvasElement> = {};
+          state.elements.forEach((item, elId) => {
+            elementsState[elId] = JSON.parse(JSON.stringify(item));
+          });
+          const strokesState = JSON.parse(JSON.stringify(newStrokes));
+
+          const historyItem: HistoryItem = {
+            id: crypto.randomUUID(),
+            actionType: 'delete_stroke',
+            description,
+            timestamp: new Date().toISOString(),
+            userName: 'Eraser',
+            elementsState,
+            strokesState,
+          };
+
+          return { 
+            strokes: newStrokes,
+            historyLog: [historyItem, ...state.historyLog.slice(0, 49)]
+          };
+        });
       },
 
       // ------- Supabase Data Loading -------
@@ -638,6 +872,124 @@ export const useCanvasStore = create<CanvasState>()(
 
       removeCheckpoint: (id) => {
         set((s) => ({ checkpoints: s.checkpoints.filter((cp) => cp.id !== id) }));
+      },
+
+      // ------- History & Rollback -------
+
+      pushHistory: (actionType, description) => {
+        const state = get();
+        const userName = useAuthStore.getState().displayName || 'Someone';
+
+        // Deep copy elements Map to a serializable object
+        const elementsState: Record<string, CanvasElement> = {};
+        state.elements.forEach((el, id) => {
+          elementsState[id] = JSON.parse(JSON.stringify(el));
+        });
+
+        // Deep copy strokes
+        const strokesState: StrokeElement[] = JSON.parse(JSON.stringify(state.strokes));
+
+        const newItem: HistoryItem = {
+          id: crypto.randomUUID(),
+          actionType,
+          description,
+          timestamp: new Date().toISOString(),
+          userName,
+          elementsState,
+          strokesState,
+        };
+
+        set((s) => ({
+          historyLog: [newItem, ...s.historyLog.slice(0, 49)], // Keep last 50 edits
+        }));
+      },
+
+      rollbackTo: async (historyItemId) => {
+        const state = get();
+        const item = state.historyLog.find((h) => h.id === historyItemId);
+        if (!item) return;
+
+        // Rebuild elements Map
+        const elementsMap = new Map<string, CanvasElement>();
+        Object.entries(item.elementsState).forEach(([id, el]) => {
+          elementsMap.set(id, el);
+        });
+
+        const strokes = item.strokesState;
+
+        // Rebuild spatial index
+        globalSpatialIndex.clear();
+        elementsMap.forEach((el) => {
+          globalSpatialIndex.insert(el.id, {
+            x: el.x,
+            y: el.y,
+            width: ('width' in el ? el.width : 100) * el.scaleX,
+            height: ('height' in el ? el.height : 100) * el.scaleY,
+          });
+        });
+
+        // Update local store state
+        set({
+          elements: elementsMap,
+          strokes,
+          selectedElementId: null,
+        });
+
+        // Sync to database
+        const { supabase, isSupabaseConfigured } = await import('@/lib/supabase');
+        const notebookId = useAuthStore.getState().notebookId;
+
+        if (isSupabaseConfigured() && supabase && notebookId) {
+          try {
+            // Delete all current database elements and strokes for this notebook
+            await supabase.from('canvas_elements').delete().eq('notebook_id', notebookId);
+            await supabase.from('strokes').delete().eq('notebook_id', notebookId);
+
+            // Batch insert canvas elements
+            const dbElements = Array.from(elementsMap.values()).map((el) => ({
+              id: el.id,
+              notebook_id: notebookId,
+              type: el.type,
+              position_x: el.x,
+              position_y: el.y,
+              rotation: el.rotation,
+              scale_x: el.scaleX,
+              scale_y: el.scaleY,
+              z_index: el.zIndex,
+              created_by: el.createdBy || null,
+              data: { ...el },
+            }));
+
+            if (dbElements.length > 0) {
+              await supabase.from('canvas_elements').insert(dbElements);
+            }
+
+            // Batch insert strokes
+            const dbStrokes = strokes.map((s) => ({
+              id: s.id,
+              notebook_id: notebookId,
+              points: s.points,
+              tool: s.tool,
+              color: s.color,
+              size: s.size,
+              opacity: s.opacity,
+              bounding_box: s.boundingBox,
+              created_by: s.createdBy || null,
+            }));
+
+            if (dbStrokes.length > 0) {
+              await supabase.from('strokes').insert(dbStrokes);
+            }
+
+            // Broadcast rollback event
+            const { broadcastRollback } = await import('@/lib/realtimeSync');
+            broadcastRollback();
+
+            console.log('[Store] Successfully rolled back to:', item.description);
+          } catch (err) {
+            console.error('[Store] Database error during rollback:', err);
+          }
+        }
       },
 
       // ------- Undo/Redo -------
@@ -924,6 +1276,7 @@ export const useCanvasStore = create<CanvasState>()(
         elements: state.elements,
         strokes: state.strokes,
         checkpoints: state.checkpoints,
+        historyLog: state.historyLog,
         camera: state.camera,
         nextZIndex: state.nextZIndex,
       }),

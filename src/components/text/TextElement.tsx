@@ -64,6 +64,11 @@ export default function CanvasTextElement({ element, isSelected, onSelect }: Pro
     textarea.style.resize = 'none';
     textarea.style.overflow = 'hidden';
     textarea.style.lineHeight = '1.5';
+    textarea.style.textAlign = element.align || 'left';
+    if (element.fontStyle) {
+      if (element.fontStyle.includes('bold')) textarea.style.fontWeight = 'bold';
+      if (element.fontStyle.includes('italic')) textarea.style.fontStyle = 'italic';
+    }
     textarea.style.zIndex = '1000';
 
     textarea.focus();
@@ -190,6 +195,8 @@ export default function CanvasTextElement({ element, isSelected, onSelect }: Pro
       rotation={element.rotation}
       scaleX={element.scaleX}
       scaleY={element.scaleY}
+      align={element.align || 'left'}
+      fontStyle={element.fontStyle || 'normal'}
       draggable={!isEditing}
       listening={!isEditing}
       onClick={onSelect}

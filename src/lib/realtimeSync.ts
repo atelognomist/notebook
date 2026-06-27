@@ -66,6 +66,7 @@ export function initRealtimeSync(
     onCursorMove?: CursorCallback;
     onElementChange?: ElementCallback;
     onStrokeChange?: StrokeCallback;
+    onRollback?: () => void;
   }
 ) {
   if (!isSupabaseConfigured() || !supabase) {
@@ -106,6 +107,14 @@ export function initRealtimeSync(
       const { event, stroke } = payload;
       console.log(`[Realtime] Received broadcast stroke-change ${event}:`, stroke.id);
       callbacks.onStrokeChange?.(event, stroke);
+    });
+  }
+
+  // Broadcast: rollback (time machine trigger)
+  if (callbacks.onRollback) {
+    channel.on('broadcast', { event: 'rollback' }, () => {
+      console.log(`[Realtime] Received broadcast rollback event. Reloading data...`);
+      callbacks.onRollback?.();
     });
   }
 
@@ -207,6 +216,18 @@ export function broadcastCursor(userId: string, displayName: string, x: number, 
       y,
       lastSeen: Date.now(),
     } as PartnerCursorState,
+  });
+}
+
+/**
+ * Broadcast rollback event to partner.
+ */
+export function broadcastRollback() {
+  if (!channel) return;
+  channel.send({
+    type: 'broadcast',
+    event: 'rollback',
+    payload: {},
   });
 }
 

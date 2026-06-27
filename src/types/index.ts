@@ -36,6 +36,8 @@ export interface TextElement extends BaseElement {
   opacity: number;
   width: number;
   height: number;
+  align?: 'left' | 'center' | 'right';
+  fontStyle?: 'normal' | 'bold' | 'italic' | 'bold italic';
 }
 
 export interface ImageElement extends BaseElement {
@@ -257,6 +259,15 @@ export const NOTEBOOK_FONTS = [
   { name: 'Permanent Marker', label: 'Permanent Marker' },
   { name: 'Rock Salt', label: 'Rock Salt' },
   { name: 'Satisfy', label: 'Satisfy' },
+  { name: 'Love Ya Like A Sister', label: 'Love Ya Like A Sister' },
+  { name: 'La Belle Aurore', label: 'La Belle Aurore' },
+  { name: 'Gloria Hallelujah', label: 'Gloria Hallelujah' },
+  { name: 'Waiting for the Sunrise', label: 'Waiting for the Sunrise' },
+  { name: 'Loved by the King', label: 'Loved by the King' },
+  { name: 'Delius', label: 'Delius' },
+  { name: 'Delius Swash Caps', label: 'Delius Swash Caps' },
+  { name: 'Bad Script', label: 'Bad Script' },
+  { name: 'Calligraffitti', label: 'Calligraffitti' },
 ] as const;
 
 // ---------------------------------------------------------------------------
@@ -268,5 +279,19 @@ export interface Checkpoint {
   name: string;
   camera: { x: number; y: number; scale: number };
   timestamp: string;
+}
+
+// ---------------------------------------------------------------------------
+// Overall History Rollback
+// ---------------------------------------------------------------------------
+
+export interface HistoryItem {
+  id: string;
+  actionType: 'add_element' | 'update_element' | 'delete_element' | 'add_stroke' | 'delete_stroke';
+  description: string;
+  timestamp: string;
+  userName: string;
+  elementsState: Record<string, CanvasElement>;
+  strokesState: StrokeElement[];
 }
 

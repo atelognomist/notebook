@@ -12,6 +12,7 @@ import DynamicLighting, { useTimeOfDay } from '@/components/ambient/DynamicLight
 import PaperBreathing from '@/components/ambient/PaperBreathing';
 import StationeryToolbar from '@/components/toolbar/StationeryToolbar';
 import BookmarksDrawer from '@/components/ambient/BookmarksDrawer';
+import TimeMachineDrawer from '@/components/ambient/TimeMachineDrawer';
 import PartnerCursor from '@/components/collaboration/PartnerCursor';
 import type { PartnerCursorState, CanvasElement, StrokeElement } from '@/types';
 
@@ -112,6 +113,11 @@ export default function Home() {
           store.receiveRemoveStroke(stroke.id);
         }
       },
+      onRollback: () => {
+        console.log('[Realtime] Partner triggered a rollback. Reloading...');
+        const store = useCanvasStore.getState();
+        store.loadNotebookData(notebookId);
+      },
     };
 
     // Use dynamic import instead of require
@@ -172,6 +178,7 @@ export default function Home() {
       <DustParticles />
       <Vignette intensity={vignetteIntensity} />
       {uiVisible && <BookmarksDrawer />}
+      {uiVisible && <TimeMachineDrawer />}
       {uiVisible && <StationeryToolbar />}
 
       {/* Partner Cursors */}
