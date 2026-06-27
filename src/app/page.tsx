@@ -27,6 +27,7 @@ export default function Home() {
   const loadNotebookData = useCanvasStore((s) => s.loadNotebookData);
   const undo = useCanvasStore((s) => s.undo);
   const redo = useCanvasStore((s) => s.redo);
+  const animateCameraTo = useCanvasStore((s) => s.animateCameraTo);
   const historyLog = useCanvasStore((s) => s.historyLog);
   const redoStack = useCanvasStore((s) => s.redoStack);
 
@@ -258,6 +259,18 @@ export default function Home() {
               <svg viewBox="0 0 24 24" className="w-4 h-4 fill-none stroke-[#5c4a35]" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
                 <path d="M21 7v6h-6" />
                 <path d="M3 17a9 9 0 0 1 9-9 9 9 0 0 1 6 2.3l3 2.7" />
+              </svg>
+            </button>
+
+            {/* Recenter / Home Button */}
+            <button
+              onClick={() => animateCameraTo({ x: 0, y: 0, scale: 1 })}
+              className="w-8 h-8 rounded-full flex items-center justify-center cursor-pointer transition-all hover:scale-110 hover:bg-[#ebdcc8]/30"
+              title="Recenter view to main notebook"
+            >
+              <svg viewBox="0 0 24 24" className="w-4 h-4 fill-none stroke-[#5c4a35]" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" />
+                <polyline points="9 22 9 12 15 12 15 22" />
               </svg>
             </button>
           </>

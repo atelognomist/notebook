@@ -39,7 +39,9 @@ export default function PolaroidFrame({ element, isSelected, onSelect }: Props) 
   // Load image
   useEffect(() => {
     const img = new window.Image();
-    img.crossOrigin = 'anonymous';
+    if (element.imageUrl && element.imageUrl.startsWith('http')) {
+      img.crossOrigin = 'anonymous';
+    }
     img.onload = () => setImage(img);
     img.src = element.imageUrl;
   }, [element.imageUrl]);

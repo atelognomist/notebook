@@ -21,7 +21,6 @@ export default function NotebookPaper() {
   // Load the paper texture and read its actual dimensions
   useEffect(() => {
     const img = new window.Image();
-    img.crossOrigin = 'anonymous';
     img.onload = () => {
       setTileW(img.naturalWidth);
       setTileH(img.naturalHeight);

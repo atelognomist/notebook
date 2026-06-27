@@ -40,7 +40,9 @@ export default function DecorationElement({ element, isSelected, onSelect }: Pro
       img.src = url;
     } else {
       const img = new window.Image();
-      img.crossOrigin = 'anonymous';
+      if (element.svgContent && element.svgContent.startsWith('http')) {
+        img.crossOrigin = 'anonymous';
+      }
       img.onload = () => {
         setImage(img);
       };
