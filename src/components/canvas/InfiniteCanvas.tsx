@@ -119,6 +119,12 @@ export default function InfiniteCanvas() {
       const stage = stageRef.current;
       if (!stage) return;
 
+      // Blur active textarea to save and close it when user zooms/scrolls
+      const activeEl = document.activeElement;
+      if (activeEl && activeEl.tagName === 'TEXTAREA') {
+        (activeEl as HTMLTextAreaElement).blur();
+      }
+
       const oldScale = camera.scale;
 
       if (e.evt.ctrlKey) {
@@ -155,6 +161,12 @@ export default function InfiniteCanvas() {
     (e: Konva.KonvaEventObject<MouseEvent | TouchEvent>) => {
       const stage = stageRef.current;
       if (!stage) return;
+
+      // Blur active textarea when user clicks or touches the canvas stage
+      const activeEl = document.activeElement;
+      if (activeEl && activeEl.tagName === 'TEXTAREA') {
+        (activeEl as HTMLTextAreaElement).blur();
+      }
 
       // Handle multi-touch (pinch zoom / pan) initialization
       const touches = e.evt && 'touches' in e.evt ? (e.evt as any).touches : null;

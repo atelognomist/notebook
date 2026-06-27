@@ -74,6 +74,13 @@ export default function CanvasImageElement({ element, isSelected, onSelect }: Pr
     (e: Konva.KonvaEventObject<DragEvent>) => {
       const node = nodeRef.current;
       if (node) {
+        // Update store position immediately to prevent lag and sliding issues
+        updateElement(element.id, {
+          x: node.x(),
+          y: node.y(),
+        });
+
+        // Run cosmetic landing transition separately
         node.to({
           scaleX: element.scaleX,
           scaleY: element.scaleY,
@@ -83,12 +90,6 @@ export default function CanvasImageElement({ element, isSelected, onSelect }: Pr
           rotation: element.rotation,
           duration: 0.25,
           easing: Konva.Easings.ElasticEaseOut,
-          onFinish: () => {
-            updateElement(element.id, {
-              x: node.x(),
-              y: node.y(),
-            });
-          },
         });
       } else {
         updateElement(element.id, {

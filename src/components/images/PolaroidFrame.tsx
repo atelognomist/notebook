@@ -120,17 +120,13 @@ export default function PolaroidFrame({ element, isSelected, onSelect }: Props) 
       const node = groupRef.current;
       const shadow = shadowRef.current;
 
-      let animCount = 0;
-      const checkFinish = () => {
-        animCount++;
-        if (animCount >= (shadow ? 2 : 1)) {
-          updateElement(element.id, {
-            x: node ? node.x() : e.target.x(),
-            y: node ? node.y() : e.target.y(),
-          });
-        }
-      };
+      // Update store position immediately to prevent lag and sliding issues
+      updateElement(element.id, {
+        x: node ? node.x() : e.target.x(),
+        y: node ? node.y() : e.target.y(),
+      });
 
+      // Run cosmetic group and shadow landing transitions separately
       if (node) {
         node.to({
           scaleX: element.scaleX,
@@ -138,10 +134,7 @@ export default function PolaroidFrame({ element, isSelected, onSelect }: Props) 
           rotation: element.rotation,
           duration: 0.25,
           easing: Konva.Easings.ElasticEaseOut,
-          onFinish: checkFinish,
         });
-      } else {
-        checkFinish();
       }
 
       if (shadow) {
@@ -151,7 +144,6 @@ export default function PolaroidFrame({ element, isSelected, onSelect }: Props) 
           fill: 'rgba(0, 0, 0, 0.15)',
           duration: 0.25,
           easing: Konva.Easings.ElasticEaseOut,
-          onFinish: checkFinish,
         });
       }
     },

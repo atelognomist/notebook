@@ -92,6 +92,14 @@ export default function DecorationElement({ element, isSelected, onSelect }: Pro
       if (node) {
         const flipXSign = element.flipX ? -1 : 1;
         const flipYSign = element.flipY ? -1 : 1;
+
+        // Update store position immediately to prevent lag and sliding issues
+        updateElement(element.id, {
+          x: node.x(),
+          y: node.y(),
+        });
+
+        // Run cosmetic landing transition separately
         node.to({
           scaleX: element.scaleX * flipXSign,
           scaleY: element.scaleY * flipYSign,
@@ -101,12 +109,6 @@ export default function DecorationElement({ element, isSelected, onSelect }: Pro
           rotation: element.rotation,
           duration: 0.25,
           easing: Konva.Easings.ElasticEaseOut,
-          onFinish: () => {
-            updateElement(element.id, {
-              x: node.x(),
-              y: node.y(),
-            });
-          },
         });
       } else {
         updateElement(element.id, {

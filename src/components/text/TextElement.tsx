@@ -44,6 +44,7 @@ export default function CanvasTextElement({ element, isSelected, onSelect }: Pro
     const currentScale = cameraState.scale;
 
     const textarea = document.createElement('textarea');
+    textareaRef.current = textarea;
     document.body.appendChild(textarea);
 
     // Clear placeholder text initially
@@ -110,7 +111,9 @@ export default function CanvasTextElement({ element, isSelected, onSelect }: Pro
         width: measuredWidth,
         height: measuredHeight,
       });
+      
       textarea.remove();
+      textareaRef.current = null;
       setIsEditing(false);
     };
 
@@ -121,6 +124,18 @@ export default function CanvasTextElement({ element, isSelected, onSelect }: Pro
       }
     });
   }, [element, updateElement]);
+
+  // Keep a reference to the active textarea to ensure it's cleaned up on unmount
+  const textareaRef = useRef<HTMLTextAreaElement | null>(null);
+
+  // Cleanup textarea if component unmounts while editing
+  useEffect(() => {
+    return () => {
+      if (textareaRef.current) {
+        textareaRef.current.remove();
+      }
+    };
+  }, []);
 
   // Auto-edit on creation if it's selected and has the default placeholder
   useEffect(() => {
@@ -192,11 +207,18 @@ export default function CanvasTextElement({ element, isSelected, onSelect }: Pro
     }
   }, [element.id]);
 
-  // Handle drag end — update position
+  // Handle drag end — update position immediately
   const handleDragEnd = useCallback(
     (e: Konva.KonvaEventObject<DragEvent>) => {
       const node = textRef.current;
       if (node) {
+        // Update store instantly to resolve sliding/lag problems
+        updateElement(element.id, {
+          x: node.x(),
+          y: node.y(),
+        });
+        
+        // Run cosmetic landing animation separately
         node.to({
           scaleX: element.scaleX,
           scaleY: element.scaleY,
@@ -206,12 +228,6 @@ export default function CanvasTextElement({ element, isSelected, onSelect }: Pro
           rotation: element.rotation,
           duration: 0.2,
           easing: Konva.Easings.ElasticEaseOut,
-          onFinish: () => {
-            updateElement(element.id, {
-              x: node.x(),
-              y: node.y(),
-            });
-          },
         });
       } else {
         updateElement(element.id, {
