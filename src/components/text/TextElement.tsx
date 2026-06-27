@@ -54,10 +54,10 @@ export default function CanvasTextElement({ element, isSelected, onSelect }: Pro
     editor.style.top = `${stageBox.top + textPosition.y}px`;
     editor.style.left = `${stageBox.left + textPosition.x}px`;
     
-    // Scale and size elements dynamically — behaves like Instagram Stories text entry
+    // Scale and size elements dynamically — behaves like Instagram Stories text entry (no auto-wrap, grows infinitely)
     editor.style.width = 'auto';
     editor.style.minWidth = '150px';
-    editor.style.maxWidth = `${window.innerWidth - (stageBox.left + textPosition.x) - 40}px`; // dynamic limit based on screen boundary
+    editor.style.maxWidth = 'none'; // Grows infinitely horizontally
     editor.style.minHeight = `${Math.max(40, element.height * element.scaleY * currentScale)}px`;
     editor.style.maxHeight = '70vh';
     editor.style.display = 'inline-block';
@@ -80,8 +80,8 @@ export default function CanvasTextElement({ element, isSelected, onSelect }: Pro
     editor.style.boxSizing = 'border-box';
     editor.style.lineHeight = '1.2';
     editor.style.textAlign = element.align || 'left';
-    editor.style.whiteSpace = 'pre-wrap';
-    editor.style.wordBreak = 'break-word';
+    editor.style.whiteSpace = 'pre'; // Only break to new line on Enter!
+    editor.style.wordBreak = 'keep-all';
     
     if (element.rotation) {
       editor.style.transformOrigin = 'top left';
@@ -275,7 +275,7 @@ export default function CanvasTextElement({ element, isSelected, onSelect }: Pro
       fontFamily={element.fontFamily}
       fill={element.color}
       opacity={isEditing ? 0 : element.opacity}
-      width={element.width > 0 ? element.width : undefined}
+      width={undefined} // Always undefined so Konva never auto-wraps!
       rotation={element.rotation}
       scaleX={element.scaleX}
       scaleY={element.scaleY}

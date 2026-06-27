@@ -126,14 +126,57 @@ Zaki`,
   };
 }
 
+async function syncCheckpointsToDb(checkpoints: Checkpoint[]) {
+  const { supabase, isSupabaseConfigured } = await import('@/lib/supabase');
+  const notebookId = useAuthStore.getState().notebookId;
+  if (isSupabaseConfigured() && supabase && notebookId) {
+    const checkpointsElement = {
+      id: 'notebook-checkpoints-data',
+      notebook_id: notebookId,
+      type: 'text',
+      position_x: 0,
+      position_y: 0,
+      rotation: 0,
+      scale_x: 1,
+      scale_y: 1,
+      z_index: -9999,
+      data: {
+        id: 'notebook-checkpoints-data',
+        type: 'text',
+        x: 0,
+        y: 0,
+        rotation: 0,
+        scaleX: 1,
+        scaleY: 1,
+        zIndex: -9999,
+        text: JSON.stringify(checkpoints),
+        fontFamily: 'Arial',
+        fontSize: 12,
+        color: '#000000',
+        opacity: 0,
+        width: 0,
+        height: 0,
+        createdBy: 'system',
+        createdAt: new Date().toISOString(),
+        updatedAt: new Date().toISOString(),
+      },
+    };
+    try {
+      await supabase.from('canvas_elements').upsert(checkpointsElement);
+    } catch (e) {
+      console.error('Failed to sync checkpoints to DB:', e);
+    }
+  }
+}
+
 async function syncStateToDbAndBroadcast(elementsMap: Map<string, CanvasElement>, strokes: StrokeElement[]) {
   const { supabase, isSupabaseConfigured } = await import('@/lib/supabase');
   const notebookId = useAuthStore.getState().notebookId;
 
   if (isSupabaseConfigured() && supabase && notebookId) {
     try {
-      // Delete all current DB elements and strokes for this notebook
-      await supabase.from('canvas_elements').delete().eq('notebook_id', notebookId);
+      // Delete all current DB elements (except checkpoints metadata) and strokes for this notebook
+      await supabase.from('canvas_elements').delete().eq('notebook_id', notebookId).neq('id', 'notebook-checkpoints-data');
       await supabase.from('strokes').delete().eq('notebook_id', notebookId);
 
       // Batch insert elements
@@ -362,11 +405,14 @@ export const useCanvasStore = create<CanvasState>()(
             height: ('height' in updated ? updated.height : 100) * updated.scaleY,
           });
 
-          // Sync to Supabase in background
+          // Sync to Supabase in background via upsert to handle local-first items robustly
           import('@/lib/supabase').then(({ supabase, isSupabaseConfigured }) => {
             const authNotebookId = useAuthStore.getState().notebookId;
             if (isSupabaseConfigured() && supabase && authNotebookId) {
-              const dbUpdates = {
+              const dbRecord = {
+                id: id,
+                notebook_id: authNotebookId,
+                type: updated.type,
                 position_x: updated.x,
                 position_y: updated.y,
                 rotation: updated.rotation,
@@ -375,8 +421,8 @@ export const useCanvasStore = create<CanvasState>()(
                 z_index: updated.zIndex,
                 data: { ...updated },
               };
-              supabase.from('canvas_elements').update(dbUpdates).eq('id', id).then(({ error }) => {
-                if (error) console.error('[Store] Error updating element in DB:', error);
+              supabase.from('canvas_elements').upsert(dbRecord).then(({ error }) => {
+                if (error) console.error('[Store] Error upserting element to DB:', error);
               });
             }
           });
@@ -438,11 +484,14 @@ export const useCanvasStore = create<CanvasState>()(
                 height: ('height' in updated ? updated.height : 100) * updated.scaleY,
               });
 
-              // Sync to Supabase in background
+              // Sync to Supabase in background via upsert
               import('@/lib/supabase').then(({ supabase, isSupabaseConfigured }) => {
                 const authNotebookId = useAuthStore.getState().notebookId;
                 if (isSupabaseConfigured() && supabase && authNotebookId) {
-                  const dbUpdates = {
+                  const dbRecord = {
+                    id: id,
+                    notebook_id: authNotebookId,
+                    type: updated.type,
                     position_x: updated.x,
                     position_y: updated.y,
                     rotation: updated.rotation,
@@ -451,8 +500,8 @@ export const useCanvasStore = create<CanvasState>()(
                     z_index: updated.zIndex,
                     data: { ...updated },
                   };
-                  supabase.from('canvas_elements').update(dbUpdates).eq('id', id).then(({ error }) => {
-                    if (error) console.error('[Store] Error updating element in DB:', error);
+                  supabase.from('canvas_elements').upsert(dbRecord).then(({ error }) => {
+                    if (error) console.error('[Store] Error upserting elements to DB:', error);
                   });
                 }
               });
@@ -580,12 +629,21 @@ export const useCanvasStore = create<CanvasState>()(
           newElements.set(id, updated);
 
           import('@/lib/supabase').then(({ supabase, isSupabaseConfigured }) => {
-            if (isSupabaseConfigured() && supabase) {
-              supabase
-                  .from('canvas_elements')
-                  .update({ z_index: updated.zIndex, data: { ...updated } })
-                  .eq('id', id)
-                  .then();
+            const authNotebookId = useAuthStore.getState().notebookId;
+            if (isSupabaseConfigured() && supabase && authNotebookId) {
+              const dbRecord = {
+                id: id,
+                notebook_id: authNotebookId,
+                type: updated.type,
+                position_x: updated.x,
+                position_y: updated.y,
+                rotation: updated.rotation,
+                scale_x: updated.scaleX,
+                scale_y: updated.scaleY,
+                z_index: updated.zIndex,
+                data: { ...updated },
+              };
+              supabase.from('canvas_elements').upsert(dbRecord).then();
             }
           });
 
@@ -607,12 +665,21 @@ export const useCanvasStore = create<CanvasState>()(
           newElements.set(id, updated);
 
           import('@/lib/supabase').then(({ supabase, isSupabaseConfigured }) => {
-            if (isSupabaseConfigured() && supabase) {
-              supabase
-                  .from('canvas_elements')
-                  .update({ z_index: updated.zIndex, data: { ...updated } })
-                  .eq('id', id)
-                  .then();
+            const authNotebookId = useAuthStore.getState().notebookId;
+            if (isSupabaseConfigured() && supabase && authNotebookId) {
+              const dbRecord = {
+                id: id,
+                notebook_id: authNotebookId,
+                type: updated.type,
+                position_x: updated.x,
+                position_y: updated.y,
+                rotation: updated.rotation,
+                scale_x: updated.scaleX,
+                scale_y: updated.scaleY,
+                z_index: updated.zIndex,
+                data: { ...updated },
+              };
+              supabase.from('canvas_elements').upsert(dbRecord).then();
             }
           });
 
@@ -953,9 +1020,18 @@ export const useCanvasStore = create<CanvasState>()(
 
           const elementsMap = new Map<string, CanvasElement>();
           let maxZIndex = 1;
+          let loadedCheckpoints: Checkpoint[] = [];
 
           if (elementsData) {
             elementsData.forEach((row) => {
+              if (row.id === 'notebook-checkpoints-data') {
+                try {
+                  loadedCheckpoints = JSON.parse((row.data as any).text || '[]');
+                } catch (e) {
+                  console.error('Failed to parse checkpoints data:', e);
+                }
+                return; // Skip loading checkpoints as visual canvas elements
+              }
               const element = {
                 ...(row.data as any),
                 id: row.id,
@@ -1007,32 +1083,56 @@ export const useCanvasStore = create<CanvasState>()(
             });
           });
 
-          // If this is a new empty notebook (in the DB), let's create the default birthday letter!
+          // If this is a new empty notebook (in the DB), upload local elements (or default letter)
           if (elementsMap.size === 0 && strokes.length === 0) {
-            const letter = createDefaultBirthdayLetter();
-            elementsMap.set(letter.id, letter);
-            globalSpatialIndex.insert(letter.id, {
-              x: letter.x,
-              y: letter.y,
-              width: ('width' in letter ? letter.width : 100) * letter.scaleX,
-              height: ('height' in letter ? letter.height : 100) * letter.scaleY,
-            });
+            const localElements = get().elements;
+            if (localElements && localElements.size > 0) {
+              console.log('[Store] DB is empty but local store has elements. Uploading local elements...');
+              const dbElements = Array.from(localElements.values()).map((el) => ({
+                id: el.id,
+                notebook_id: notebookId,
+                type: el.type,
+                position_x: el.x,
+                position_y: el.y,
+                rotation: el.rotation,
+                scale_x: el.scaleX,
+                scale_y: el.scaleY,
+                z_index: el.zIndex,
+                created_by: el.createdBy || null,
+                data: { ...el },
+              }));
+              if (dbElements.length > 0) {
+                await supabase.from('canvas_elements').insert(dbElements).then();
+              }
+              localElements.forEach((el, id) => {
+                elementsMap.set(id, el);
+              });
+            } else {
+              const letter = createDefaultBirthdayLetter();
+              elementsMap.set(letter.id, letter);
+              globalSpatialIndex.insert(letter.id, {
+                x: letter.x,
+                y: letter.y,
+                width: ('width' in letter ? letter.width : 100) * letter.scaleX,
+                height: ('height' in letter ? letter.height : 100) * letter.scaleY,
+              });
 
-            // Write it to database
-            const dbElement = {
-              id: letter.id,
-              notebook_id: notebookId,
-              type: letter.type,
-              position_x: letter.x,
-              position_y: letter.y,
-              rotation: letter.rotation,
-              scale_x: letter.scaleX,
-              scale_y: letter.scaleY,
-              z_index: letter.zIndex,
-              created_by: null,
-              data: { ...letter },
-            };
-            await supabase.from('canvas_elements').insert(dbElement).then();
+              // Write it to database
+              const dbElement = {
+                id: letter.id,
+                notebook_id: notebookId,
+                type: letter.type,
+                position_x: letter.x,
+                position_y: letter.y,
+                rotation: letter.rotation,
+                scale_x: letter.scaleX,
+                scale_y: letter.scaleY,
+                z_index: letter.zIndex,
+                created_by: null,
+                data: { ...letter },
+              };
+              await supabase.from('canvas_elements').insert(dbElement).then();
+            }
           }
 
           // Push initial history item
@@ -1049,6 +1149,7 @@ export const useCanvasStore = create<CanvasState>()(
           set({
             elements: elementsMap,
             strokes,
+            checkpoints: loadedCheckpoints.length > 0 ? loadedCheckpoints : get().checkpoints,
             nextZIndex: maxZIndex + 1,
             selectedElementId: null,
             historyLog: [initialHistoryItem],
@@ -1073,16 +1174,20 @@ export const useCanvasStore = create<CanvasState>()(
           timestamp: new Date().toISOString(),
           createdBy: userName,
         };
-        set((s) => ({ checkpoints: [...s.checkpoints, newCheckpoint] }));
+        const nextCheckpoints = [...get().checkpoints, newCheckpoint];
+        set({ checkpoints: nextCheckpoints });
         broadcastCheckpoint('ADD', newCheckpoint);
+        syncCheckpointsToDb(nextCheckpoints);
       },
 
       removeCheckpoint: (id) => {
         const cp = get().checkpoints.find((c) => c.id === id);
-        set((s) => ({ checkpoints: s.checkpoints.filter((cp) => cp.id !== id) }));
+        const nextCheckpoints = get().checkpoints.filter((cp) => cp.id !== id);
+        set({ checkpoints: nextCheckpoints });
         if (cp) {
           broadcastCheckpoint('REMOVE', cp);
         }
+        syncCheckpointsToDb(nextCheckpoints);
       },
 
       receiveCheckpoint: (checkpoint) => {
@@ -1163,8 +1268,8 @@ export const useCanvasStore = create<CanvasState>()(
 
         if (isSupabaseConfigured() && supabase && notebookId) {
           try {
-            // Delete all current database elements and strokes for this notebook
-            await supabase.from('canvas_elements').delete().eq('notebook_id', notebookId);
+            // Delete all current database elements (except checkpoints metadata) and strokes for this notebook
+            await supabase.from('canvas_elements').delete().eq('notebook_id', notebookId).neq('id', 'notebook-checkpoints-data');
             await supabase.from('strokes').delete().eq('notebook_id', notebookId);
 
             // Batch insert canvas elements
