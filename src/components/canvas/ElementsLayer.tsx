@@ -120,9 +120,9 @@ export default function ElementsLayer() {
 
       layer.batchDraw();
 
-      // Realtime Group Drag Broadcast (Throttled to ~22fps)
+      // Realtime Group Drag Broadcast (Throttled to ~15fps)
       const now = Date.now();
-      if (now - lastDragBroadcastTime.current > 45) {
+      if (now - lastDragBroadcastTime.current > 65) {
         lastDragBroadcastTime.current = now;
         const { broadcastElementChange } = require('@/lib/realtimeSync');
         selectedElementIds.forEach((id) => {
@@ -175,7 +175,7 @@ export default function ElementsLayer() {
       if (!id) return;
 
       const now = Date.now();
-      if (now - lastDragBroadcastTime.current > 45) {
+      if (now - lastDragBroadcastTime.current > 65) {
         lastDragBroadcastTime.current = now;
         const { broadcastElementChange } = require('@/lib/realtimeSync');
         broadcastElementChange('UPDATE', {

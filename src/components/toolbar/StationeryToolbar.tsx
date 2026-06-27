@@ -309,119 +309,122 @@ export default function StationeryToolbar() {
         onClose={() => setShowDecorations(false)}
       />
 
-      {/* Font picker popup */}
-      <AnimatePresence>
-        {showFontPicker && (
-          <motion.div
-            initial={{ opacity: 0, y: 10 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: 10 }}
-            className="fixed bottom-24 left-1/2 -translate-x-1/2 z-50"
-          >
-            <FontPicker
-              selectedFont={selectedElement && selectedElement.type === 'text' ? selectedElement.fontFamily : selectedFont}
-              onSelectFont={(f) => {
-                if (selectedElement && selectedElement.type === 'text') {
-                  updateElement(selectedElement.id, { fontFamily: f }, 'changed font family');
-                } else {
-                  setSelectedFont(f);
-                }
-                setShowFontPicker(false);
+      {/* Vertical stack wrapper to dynamically stack formatting panel, drawers, and main toolbar to prevent any overlaps */}
+      <div className="fixed bottom-6 left-1/2 -translate-x-1/2 z-40 flex flex-col items-center gap-3 max-w-[95vw] pointer-events-none w-max">
+        
+        {/* Font picker popup */}
+        <AnimatePresence>
+          {showFontPicker && (
+            <motion.div
+              initial={{ opacity: 0, y: 10 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: 10 }}
+              className="pointer-events-auto z-50"
+            >
+              <FontPicker
+                selectedFont={selectedElement && selectedElement.type === 'text' ? selectedElement.fontFamily : selectedFont}
+                onSelectFont={(f) => {
+                  if (selectedElement && selectedElement.type === 'text') {
+                    updateElement(selectedElement.id, { fontFamily: f }, 'changed font family');
+                  } else {
+                    setSelectedFont(f);
+                  }
+                  setShowFontPicker(false);
+                }}
+              />
+            </motion.div>
+          )}
+        </AnimatePresence>
+
+        {/* Ink drawer popup */}
+        <AnimatePresence>
+          {showColorPicker && (
+            <motion.div
+              initial={{ opacity: 0, y: 15, scale: 0.95 }}
+              animate={{ opacity: 1, y: 0, scale: 1 }}
+              exit={{ opacity: 0, y: 15, scale: 0.95 }}
+              transition={{ type: 'spring', damping: 20, stiffness: 250 }}
+              className="pointer-events-auto z-50 p-4 rounded-xl flex flex-col gap-3 select-none"
+              style={{
+                background: '#fcfaf5',
+                backgroundImage: 'radial-gradient(circle at 10px 10px, rgba(120, 100, 80, 0.03) 0%, transparent 100%)',
+                border: '2px solid #b8945f',
+                boxShadow: '0 8px 30px rgba(92, 74, 53, 0.3)',
+                width: '280px',
               }}
-            />
-          </motion.div>
-        )}
-      </AnimatePresence>
+            >
+              <div className="flex justify-between items-center border-b border-[#c4b8a0]/30 pb-1.5">
+                <span className="text-md font-semibold text-[#2c1f14]" style={{ fontFamily: "'Caveat', cursive" }}>
+                  Our Ink Well
+                </span>
+                <button 
+                  onClick={() => setShowColorPicker(false)}
+                  className="text-[10px] text-[#8b7a65] hover:text-[#2c1f14] uppercase tracking-wider font-bold cursor-pointer"
+                >
+                  Close
+                </button>
+              </div>
 
-      {/* Ink drawer popup */}
-      <AnimatePresence>
-        {showColorPicker && (
-          <motion.div
-            initial={{ opacity: 0, y: 15, scale: 0.95 }}
-            animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, y: 15, scale: 0.95 }}
-            transition={{ type: 'spring', damping: 20, stiffness: 250 }}
-            className="fixed bottom-24 left-1/2 -translate-x-1/2 z-50 p-4 rounded-xl flex flex-col gap-3 select-none"
-            style={{
-              background: '#fcfaf5',
-              backgroundImage: 'radial-gradient(circle at 10px 10px, rgba(120, 100, 80, 0.03) 0%, transparent 100%)',
-              border: '2px solid #b8945f',
-              boxShadow: '0 8px 30px rgba(92, 74, 53, 0.3)',
-              width: '280px',
-            }}
-          >
-            <div className="flex justify-between items-center border-b border-[#c4b8a0]/30 pb-1.5">
-              <span className="text-md font-semibold text-[#2c1f14]" style={{ fontFamily: "'Caveat', cursive" }}>
-                Our Ink Well
-              </span>
-              <button 
-                onClick={() => setShowColorPicker(false)}
-                className="text-[10px] text-[#8b7a65] hover:text-[#2c1f14] uppercase tracking-wider font-bold cursor-pointer"
-              >
-                Close
-              </button>
-            </div>
+              <div className="flex flex-col gap-1">
+                <span className="text-[11px] text-[#8b7a65] font-semibold">Rich Writing Inks</span>
+                <div className="grid grid-cols-6 gap-2">
+                  {WRITING_INKS.map((c) => (
+                    <InkWell
+                      key={c}
+                      colorCode={c}
+                      isSelected={color === c}
+                      onClick={() => handleColorChange(c)}
+                    />
+                  ))}
+                </div>
+              </div>
 
-            <div className="flex flex-col gap-1">
-              <span className="text-[11px] text-[#8b7a65] font-semibold">Rich Writing Inks</span>
-              <div className="grid grid-cols-6 gap-2">
-                {WRITING_INKS.map((c) => (
-                  <InkWell
-                    key={c}
-                    colorCode={c}
-                    isSelected={color === c}
-                    onClick={() => handleColorChange(c)}
+              <div className="flex flex-col gap-1">
+                <span className="text-[11px] text-[#8b7a65] font-semibold">Pastel Highlighters</span>
+                <div className="grid grid-cols-6 gap-2">
+                  {PASTEL_INKS.map((c) => (
+                    <InkWell
+                      key={c}
+                      colorCode={c}
+                      isSelected={color === c}
+                      onClick={() => handleColorChange(c)}
+                    />
+                  ))}
+                </div>
+              </div>
+
+              <div className="flex items-center justify-between border-t border-[#c4b8a0]/30 pt-2.5">
+                <span className="text-[11px] text-[#8b7a65] font-semibold">Mix Custom Ink</span>
+                <div className="relative w-8 h-8 rounded-lg overflow-hidden border border-[#5c4a35]/30 hover:border-[#8b6b4a] transition-colors cursor-pointer flex items-center justify-center bg-[#faf8f2]">
+                  <svg viewBox="0 0 32 32" className="w-6 h-6">
+                    <rect x="12" y="3" width="8" height="4" rx="1" fill="#42301f"/>
+                    <rect x="14" y="7" width="4" height="3" fill="#6e563d"/>
+                    <path d="M8 10 H24 A2 2 0 0 1 26 12 V26 A2 2 0 0 1 24 28 H8 A2 2 0 0 1 6 26 V12 A2 2 0 0 1 8 10 Z" fill="#b0a090" opacity="0.4"/>
+                    <path d="M8 18 H24 V26 A2 2 0 0 1 24 28 H8 A2 2 0 0 1 6 26 V18 Z" fill={color}/>
+                    <rect x="10" y="14" width="12" height="6" rx="0.5" fill="#faf8f2" stroke="#8b7a65" strokeWidth="0.5"/>
+                    <text x="16" y="18" textAnchor="middle" fontSize="4" fill="#5c4a35" fontFamily="sans-serif">INK</text>
+                  </svg>
+                  <input
+                    type="color"
+                    value={color}
+                    onChange={(e) => handleColorChange(e.target.value)}
+                    className="absolute inset-0 opacity-0 cursor-pointer"
                   />
-                ))}
+                </div>
               </div>
-            </div>
-
-            <div className="flex flex-col gap-1">
-              <span className="text-[11px] text-[#8b7a65] font-semibold">Pastel Highlighters</span>
-              <div className="grid grid-cols-6 gap-2">
-                {PASTEL_INKS.map((c) => (
-                  <InkWell
-                    key={c}
-                    colorCode={c}
-                    isSelected={color === c}
-                    onClick={() => handleColorChange(c)}
-                  />
-                ))}
-              </div>
-            </div>
-
-            <div className="flex items-center justify-between border-t border-[#c4b8a0]/30 pt-2.5">
-              <span className="text-[11px] text-[#8b7a65] font-semibold">Mix Custom Ink</span>
-              <div className="relative w-8 h-8 rounded-lg overflow-hidden border border-[#5c4a35]/30 hover:border-[#8b6b4a] transition-colors cursor-pointer flex items-center justify-center bg-[#faf8f2]">
-                <svg viewBox="0 0 32 32" className="w-6 h-6">
-                  <rect x="12" y="3" width="8" height="4" rx="1" fill="#42301f"/>
-                  <rect x="14" y="7" width="4" height="3" fill="#6e563d"/>
-                  <path d="M8 10 H24 A2 2 0 0 1 26 12 V26 A2 2 0 0 1 24 28 H8 A2 2 0 0 1 6 26 V12 A2 2 0 0 1 8 10 Z" fill="#b0a090" opacity="0.4"/>
-                  <path d="M8 18 H24 V26 A2 2 0 0 1 24 28 H8 A2 2 0 0 1 6 26 V18 Z" fill={color}/>
-                  <rect x="10" y="14" width="12" height="6" rx="0.5" fill="#faf8f2" stroke="#8b7a65" strokeWidth="0.5"/>
-                  <text x="16" y="18" textAnchor="middle" fontSize="4" fill="#5c4a35" fontFamily="sans-serif">INK</text>
-                </svg>
-                <input
-                  type="color"
-                  value={color}
-                  onChange={(e) => handleColorChange(e.target.value)}
-                  className="absolute inset-0 opacity-0 cursor-pointer"
-                />
-              </div>
-            </div>
-          </motion.div>
-        )}
-      </AnimatePresence>
-
-      {/* Text formatting panel, visible when a text element is selected */}
-      <AnimatePresence>
-        {selectedElement && selectedElement.type === 'text' && (
-          <motion.div
-            initial={{ opacity: 0, y: 15, scale: 0.95 }}
-            animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, y: 15, scale: 0.95 }}
-            transition={{ type: 'spring', damping: 20, stiffness: 250 }}
-            className="fixed bottom-24 left-1/2 -translate-x-1/2 z-40 px-3 md:px-4 py-2 md:py-2.5 rounded-xl flex flex-wrap items-center justify-center gap-2 md:gap-4 select-none max-w-[95vw]"
+            </motion.div>
+          )}
+        </AnimatePresence>
+        
+        {/* Text formatting panel, visible when a text element is selected */}
+        <AnimatePresence>
+          {selectedElement && selectedElement.type === 'text' && (
+            <motion.div
+              initial={{ opacity: 0, y: 15, scale: 0.95 }}
+              animate={{ opacity: 1, y: 0, scale: 1 }}
+              exit={{ opacity: 0, y: 15, scale: 0.95 }}
+              transition={{ type: 'spring', damping: 20, stiffness: 250 }}
+              className="pointer-events-auto px-3 md:px-4 py-2 md:py-2.5 rounded-xl flex flex-wrap items-center justify-center gap-2 md:gap-4 select-none max-w-full"
             style={{
               background: '#fcfaf5',
               backgroundImage: 'radial-gradient(circle at 10px 10px, rgba(120, 100, 80, 0.03) 0%, transparent 100%)',
@@ -571,12 +574,12 @@ export default function StationeryToolbar() {
         )}
       </AnimatePresence>
 
-      {/* Main Toolbar */}
-      <motion.div
-        initial={{ y: 100, opacity: 0 }}
-        animate={{ y: 0, opacity: 1 }}
-        transition={{ type: 'spring', damping: 25, stiffness: 200, delay: 0.5 }}
-        className="fixed bottom-6 left-1/2 -translate-x-1/2 z-40 max-w-[95vw]"
+        {/* Main Toolbar */}
+        <motion.div
+          initial={{ y: 100, opacity: 0 }}
+          animate={{ y: 0, opacity: 1 }}
+          transition={{ type: 'spring', damping: 25, stiffness: 200, delay: 0.5 }}
+          className="pointer-events-auto max-w-full w-max"
       >
         {/* Toggle button */}
         <button
@@ -743,13 +746,14 @@ export default function StationeryToolbar() {
                         </svg>
                       </motion.button>
                     )}
+                    </div>
                   </div>
                 </div>
-              </div>
-            </motion.div>
-          )}
-        </AnimatePresence>
-      </motion.div>
+              </motion.div>
+            )}
+          </AnimatePresence>
+        </motion.div>
+      </div>
     </>
   );
 }

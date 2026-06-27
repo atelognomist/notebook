@@ -783,6 +783,22 @@ export const useCanvasStore = create<CanvasState>()(
             }
           }
 
+          // Optimization: If coordinates, rotation, scale, zIndex, and content match exactly,
+          // ignore the update to avoid triggering redundant React re-renders.
+          const isIdentical =
+            el.x === updates.x &&
+            el.y === updates.y &&
+            el.rotation === updates.rotation &&
+            el.scaleX === updates.scaleX &&
+            el.scaleY === updates.scaleY &&
+            el.zIndex === updates.zIndex &&
+            (!('text' in updates) || !('text' in el) || el.text === updates.text) &&
+            (!('imageUrl' in updates) || !('imageUrl' in el) || el.imageUrl === updates.imageUrl);
+
+          if (isIdentical) {
+            return state;
+          }
+
           const newElements = new Map(state.elements);
           const updated = { ...el, ...updates } as CanvasElement;
           newElements.set(id, updated);

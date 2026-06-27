@@ -101,7 +101,7 @@ export default function PolaroidFrame({ element, isSelected, onSelect }: Props) 
     const node = groupRef.current;
     if (!node) return;
     const now = Date.now();
-    if (now - lastDragBroadcastTime.current > 45) { // ~22fps
+    if (now - lastDragBroadcastTime.current > 65) { // ~15fps
       lastDragBroadcastTime.current = now;
       const { broadcastElementChange } = require('@/lib/realtimeSync');
       broadcastElementChange('UPDATE', {
