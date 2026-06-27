@@ -181,7 +181,7 @@ export function initRealtimeSync(
 /**
  * Broadcast canvas element changes to partner.
  */
-export function broadcastElementChange(event: 'INSERT' | 'UPDATE' | 'DELETE', element: CanvasElement) {
+export function broadcastElementChange(event: 'INSERT' | 'UPDATE' | 'DELETE', element: Partial<CanvasElement> & { id: string }) {
   if (!channel) return;
   channel.send({
     type: 'broadcast',

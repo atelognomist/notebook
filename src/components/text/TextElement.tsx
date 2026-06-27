@@ -115,6 +115,7 @@ export default function CanvasTextElement({ element, isSelected, onSelect }: Pro
   }, [isSelected]);
 
   const bringToFront = useCanvasStore((s) => s.bringToFront);
+  const lastDragBroadcastTime = useRef<number>(0);
 
   // Handle drag start
   const handleDragStart = useCallback(() => {
@@ -134,6 +135,23 @@ export default function CanvasTextElement({ element, isSelected, onSelect }: Pro
       });
     }
   }, [element.id, element.scaleX, element.scaleY, element.rotation, bringToFront, onSelect]);
+
+  // Handle drag move — broadcast to partner in real-time
+  const handleDragMove = useCallback((e: Konva.KonvaEventObject<DragEvent>) => {
+    const node = textRef.current;
+    if (!node) return;
+    const now = Date.now();
+    if (now - lastDragBroadcastTime.current > 45) { // ~22fps
+      lastDragBroadcastTime.current = now;
+      const { broadcastElementChange } = require('@/lib/realtimeSync');
+      broadcastElementChange('UPDATE', {
+        id: element.id,
+        x: node.x(),
+        y: node.y(),
+        updatedAt: new Date().toISOString(),
+      });
+    }
+  }, [element.id]);
 
   // Handle drag end — update position
   const handleDragEnd = useCallback(
@@ -204,6 +222,7 @@ export default function CanvasTextElement({ element, isSelected, onSelect }: Pro
       onDblClick={handleDblClick}
       onDblTap={handleDblClick}
       onDragStart={handleDragStart}
+      onDragMove={handleDragMove}
       onDragEnd={handleDragEnd}
       onTransformEnd={handleTransformEnd}
       // Warm text styling to blend with paper

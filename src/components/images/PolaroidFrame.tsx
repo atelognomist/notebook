@@ -33,6 +33,7 @@ export default function PolaroidFrame({ element, isSelected, onSelect }: Props) 
   const [developProgress, setDevelopProgress] = useState(element.isDeveloping ? 0 : 1);
   const groupRef = useRef<Konva.Group>(null);
   const shadowRef = useRef<Konva.Rect>(null);
+  const lastDragBroadcastTime = useRef<number>(0);
 
   // Load image
   useEffect(() => {
@@ -94,6 +95,23 @@ export default function PolaroidFrame({ element, isSelected, onSelect }: Props) 
       });
     }
   }, [element.id, element.scaleX, element.scaleY, element.rotation, bringToFront, onSelect]);
+
+  // Handle drag move — broadcast to partner in real-time
+  const handleDragMove = useCallback((e: Konva.KonvaEventObject<DragEvent>) => {
+    const node = groupRef.current;
+    if (!node) return;
+    const now = Date.now();
+    if (now - lastDragBroadcastTime.current > 45) { // ~22fps
+      lastDragBroadcastTime.current = now;
+      const { broadcastElementChange } = require('@/lib/realtimeSync');
+      broadcastElementChange('UPDATE', {
+        id: element.id,
+        x: node.x(),
+        y: node.y(),
+        updatedAt: new Date().toISOString(),
+      });
+    }
+  }, [element.id]);
 
   const handleDragEnd = useCallback(
     (e: Konva.KonvaEventObject<DragEvent>) => {
@@ -181,6 +199,7 @@ export default function PolaroidFrame({ element, isSelected, onSelect }: Props) 
       onClick={onSelect}
       onTap={onSelect}
       onDragStart={handleDragStart}
+      onDragMove={handleDragMove}
       onDragEnd={handleDragEnd}
       onTransformEnd={handleTransformEnd}
     >

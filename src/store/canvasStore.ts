@@ -774,6 +774,15 @@ export const useCanvasStore = create<CanvasState>()(
           const el = state.elements.get(id);
           if (!el) return state;
 
+          // Only apply remote updates if they are newer than our local state.
+          // This prevents a partner's stale broadcast from overwriting a local
+          // drag-in-progress or a more recent local edit.
+          if (updates.updatedAt && el.updatedAt) {
+            if (new Date(updates.updatedAt).getTime() <= new Date(el.updatedAt).getTime()) {
+              return state;
+            }
+          }
+
           const newElements = new Map(state.elements);
           const updated = { ...el, ...updates } as CanvasElement;
           newElements.set(id, updated);

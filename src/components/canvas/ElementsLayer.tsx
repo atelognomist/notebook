@@ -35,6 +35,7 @@ export default function ElementsLayer() {
   // Store starting positions of dragging group
   const dragStartPositions = useRef<Record<string, { x: number; y: number }>>({});
   const isDraggingGroup = useRef(false);
+  const lastDragBroadcastTime = useRef<number>(0);
 
   // Attach transformer to selected nodes
   useEffect(() => {
@@ -58,7 +59,7 @@ export default function ElementsLayer() {
     }
   }); // Run on every render to stay in sync with editing state
 
-  // Handle multi-drag at layer level
+  // Handle multi-drag and transform broadcasting at layer level
   useEffect(() => {
     const layer = layerRef.current;
     if (!layer) return;
@@ -118,6 +119,24 @@ export default function ElementsLayer() {
       });
 
       layer.batchDraw();
+
+      // Realtime Group Drag Broadcast (Throttled to ~22fps)
+      const now = Date.now();
+      if (now - lastDragBroadcastTime.current > 45) {
+        lastDragBroadcastTime.current = now;
+        const { broadcastElementChange } = require('@/lib/realtimeSync');
+        selectedElementIds.forEach((id) => {
+          const node = layer.findOne(`#${id}`);
+          if (node) {
+            broadcastElementChange('UPDATE', {
+              id,
+              x: node.x(),
+              y: node.y(),
+              updatedAt: new Date().toISOString(),
+            });
+          }
+        });
+      }
     };
 
     const handleDragEnd = (e: Konva.KonvaEventObject<DragEvent>) => {
@@ -150,14 +169,37 @@ export default function ElementsLayer() {
       dragStartPositions.current = {};
     };
 
+    const handleTransform = (e: Konva.KonvaEventObject<any>) => {
+      const target = e.target;
+      const id = target.id();
+      if (!id) return;
+
+      const now = Date.now();
+      if (now - lastDragBroadcastTime.current > 45) {
+        lastDragBroadcastTime.current = now;
+        const { broadcastElementChange } = require('@/lib/realtimeSync');
+        broadcastElementChange('UPDATE', {
+          id,
+          x: target.x(),
+          y: target.y(),
+          scaleX: target.scaleX(),
+          scaleY: target.scaleY(),
+          rotation: target.rotation(),
+          updatedAt: new Date().toISOString(),
+        });
+      }
+    };
+
     layer.on('dragstart', handleDragStart);
     layer.on('dragmove', handleDragMove);
     layer.on('dragend', handleDragEnd);
+    layer.on('transform', handleTransform);
 
     return () => {
       layer.off('dragstart', handleDragStart);
       layer.off('dragmove', handleDragMove);
       layer.off('dragend', handleDragEnd);
+      layer.off('transform', handleTransform);
     };
   }, [selectedElementIds, activeTool, setSelectedElements, toggleSelectedElement, updateElements]);
 

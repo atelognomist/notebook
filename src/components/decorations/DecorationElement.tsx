@@ -24,6 +24,7 @@ export default function DecorationElement({ element, isSelected, onSelect }: Pro
   const bringToFront = useCanvasStore((s) => s.bringToFront);
   const [image, setImage] = useState<HTMLImageElement | null>(null);
   const nodeRef = useRef<Konva.Image>(null);
+  const lastDragBroadcastTime = useRef<number>(0);
 
   // Convert SVG string to Image or load direct image URL
   useEffect(() => {
@@ -65,6 +66,23 @@ export default function DecorationElement({ element, isSelected, onSelect }: Pro
       });
     }
   }, [element.id, element.scaleX, element.scaleY, element.rotation, element.flipX, element.flipY, bringToFront, onSelect]);
+
+  // Handle drag move — broadcast to partner in real-time
+  const handleDragMove = useCallback((e: Konva.KonvaEventObject<DragEvent>) => {
+    const node = nodeRef.current;
+    if (!node) return;
+    const now = Date.now();
+    if (now - lastDragBroadcastTime.current > 45) { // ~22fps
+      lastDragBroadcastTime.current = now;
+      const { broadcastElementChange } = require('@/lib/realtimeSync');
+      broadcastElementChange('UPDATE', {
+        id: element.id,
+        x: node.x(),
+        y: node.y(),
+        updatedAt: new Date().toISOString(),
+      });
+    }
+  }, [element.id]);
 
   const handleDragEnd = useCallback(
     (e: Konva.KonvaEventObject<DragEvent>) => {
@@ -128,6 +146,7 @@ export default function DecorationElement({ element, isSelected, onSelect }: Pro
       onClick={onSelect}
       onTap={onSelect}
       onDragStart={handleDragStart}
+      onDragMove={handleDragMove}
       onDragEnd={handleDragEnd}
       onTransformEnd={handleTransformEnd}
       shadowColor="rgba(0, 0, 0, 0.15)"
