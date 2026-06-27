@@ -52,26 +52,30 @@ export default function CanvasTextElement({ element, isSelected, onSelect }: Pro
     textarea.style.position = 'fixed';
     textarea.style.top = `${stageBox.top + textPosition.y}px`;
     textarea.style.left = `${stageBox.left + textPosition.x}px`;
-    textarea.style.width = 'auto';
-    textarea.style.minWidth = '120px';
-    textarea.style.maxWidth = '80vw';
+    
+    // Scale and size elements exactly
+    const targetWidth = element.width > 0 ? element.width : textNode.width();
+    textarea.style.width = `${targetWidth * element.scaleX * currentScale}px`;
     textarea.style.minHeight = `${Math.max(40, element.height * element.scaleY * currentScale)}px`;
     textarea.style.maxHeight = '65vh';
     textarea.style.whiteSpace = 'pre';
     textarea.style.fontSize = `${element.fontSize * element.scaleX * currentScale}px`;
     textarea.style.fontFamily = element.fontFamily;
     textarea.style.color = element.color;
-    textarea.style.border = '2px dashed #c9783a';
-    textarea.style.borderRadius = '6px';
-    textarea.style.padding = '8px';
-    textarea.style.background = 'rgba(252, 250, 245, 0.95)';
-    textarea.style.boxShadow = '0 10px 30px rgba(44, 31, 20, 0.25)';
+    
+    // Seamless inline editing style: borderless, transparent, no layout offsets
+    textarea.style.border = 'none';
     textarea.style.outline = 'none';
+    textarea.style.padding = '0px';
+    textarea.style.margin = '0px';
+    textarea.style.background = 'transparent';
+    textarea.style.boxShadow = 'none';
     textarea.style.resize = 'none';
     textarea.style.overflowY = 'auto';
     textarea.style.boxSizing = 'border-box';
-    textarea.style.lineHeight = '1.5';
+    textarea.style.lineHeight = '1.2';
     textarea.style.textAlign = element.align || 'left';
+    
     if (element.rotation) {
       textarea.style.transformOrigin = 'top left';
       textarea.style.transform = `rotate(${element.rotation}deg)`;
@@ -270,6 +274,7 @@ export default function CanvasTextElement({ element, isSelected, onSelect }: Pro
       scaleY={element.scaleY}
       align={element.align || 'left'}
       fontStyle={element.fontStyle || 'normal'}
+      lineHeight={1.2}
       draggable={!isEditing}
       listening={!isEditing}
       onClick={onSelect}
