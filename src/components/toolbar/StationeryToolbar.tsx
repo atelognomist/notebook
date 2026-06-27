@@ -199,7 +199,7 @@ export default function StationeryToolbar() {
         fontSize: 24,
         color: color,
         opacity: 0.9,
-        width: 250,
+        width: 0,
         height: 40,
         createdBy: memberId || '',
         createdAt: new Date().toISOString(),

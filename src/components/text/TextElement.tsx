@@ -51,9 +51,12 @@ export default function CanvasTextElement({ element, isSelected, onSelect }: Pro
     textarea.style.position = 'fixed';
     textarea.style.top = `${stageBox.top + textPosition.y}px`;
     textarea.style.left = `${stageBox.left + textPosition.x}px`;
-    textarea.style.width = `${element.width * element.scaleX * currentScale}px`;
+    textarea.style.width = 'auto';
+    textarea.style.minWidth = '120px';
+    textarea.style.maxWidth = '80vw';
     textarea.style.minHeight = `${Math.max(40, element.height * element.scaleY * currentScale)}px`;
     textarea.style.maxHeight = '65vh';
+    textarea.style.whiteSpace = 'pre';
     textarea.style.fontSize = `${element.fontSize * element.scaleX * currentScale}px`;
     textarea.style.fontFamily = element.fontFamily;
     textarea.style.color = element.color;
@@ -94,14 +97,17 @@ export default function CanvasTextElement({ element, isSelected, onSelect }: Pro
       const val = textarea.value.trim();
       const newText = val === '' ? 'Write something...' : val;
 
+      let measuredWidth = element.width;
       let measuredHeight = element.height;
       if (textNode) {
         textNode.text(newText);
-        measuredHeight = Math.max(40, textNode.height());
+        measuredWidth = Math.max(20, textNode.width());
+        measuredHeight = Math.max(30, textNode.height());
       }
 
       updateElement(element.id, {
         text: newText,
+        width: measuredWidth,
         height: measuredHeight,
       });
       textarea.remove();
@@ -134,13 +140,16 @@ export default function CanvasTextElement({ element, isSelected, onSelect }: Pro
     }
   }, [isSelected]);
 
-  // Synchronize actual rendered text height with element.height in store & spatial index
+  // Synchronize actual rendered text dimensions with element in store & spatial index
   useEffect(() => {
     const textNode = textRef.current;
     if (textNode && !isEditing) {
+      const actualWidth = Math.max(20, textNode.width());
       const actualHeight = Math.max(30, textNode.height());
-      if (Math.abs(actualHeight - element.height) > 4) {
-        updateElement(element.id, { height: actualHeight });
+      const widthDiff = Math.abs(actualWidth - element.width);
+      const heightDiff = Math.abs(actualHeight - element.height);
+      if (widthDiff > 4 || heightDiff > 4) {
+        updateElement(element.id, { width: actualWidth, height: actualHeight });
       }
     }
   }, [element.id, element.text, element.fontSize, element.fontFamily, element.width, element.height, isEditing, updateElement]);
@@ -239,7 +248,7 @@ export default function CanvasTextElement({ element, isSelected, onSelect }: Pro
       fontFamily={element.fontFamily}
       fill={element.color}
       opacity={isEditing ? 0 : element.opacity}
-      width={element.width}
+      width={element.width > 0 ? element.width : undefined}
       rotation={element.rotation}
       scaleX={element.scaleX}
       scaleY={element.scaleY}
