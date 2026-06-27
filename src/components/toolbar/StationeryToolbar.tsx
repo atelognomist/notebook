@@ -576,7 +576,7 @@ export default function StationeryToolbar() {
         initial={{ y: 100, opacity: 0 }}
         animate={{ y: 0, opacity: 1 }}
         transition={{ type: 'spring', damping: 25, stiffness: 200, delay: 0.5 }}
-        className="fixed bottom-6 left-1/2 -translate-x-1/2 z-40"
+        className="fixed bottom-6 left-1/2 -translate-x-1/2 z-40 max-w-[95vw]"
       >
         {/* Toggle button */}
         <button

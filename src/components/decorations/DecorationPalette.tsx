@@ -149,7 +149,7 @@ export default function DecorationPalette({ isOpen, onClose }: DecorationPalette
           transition={{ type: 'spring', damping: 25, stiffness: 300 }}
           className="fixed bottom-24 left-1/2 -translate-x-1/2 z-50 
                      bg-[#faf6ee] rounded-2xl shadow-2xl border border-[#e0d5c4]
-                     p-4 w-[420px] max-h-[400px] overflow-hidden"
+                     p-4 w-[420px] max-w-[95vw] max-h-[400px] overflow-hidden"
           style={{ boxShadow: '0 8px 40px rgba(92, 74, 53, 0.25)' }}
         >
           {/* Category tabs */}
