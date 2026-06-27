@@ -119,10 +119,10 @@ export default function InfiniteCanvas() {
       const stage = stageRef.current;
       if (!stage) return;
 
-      // Blur active textarea to save and close it when user zooms/scrolls
+      // Blur active editor to save and close it when user zooms/scrolls
       const activeEl = document.activeElement;
-      if (activeEl && activeEl.tagName === 'TEXTAREA') {
-        (activeEl as HTMLTextAreaElement).blur();
+      if (activeEl && (activeEl.tagName === 'TEXTAREA' || activeEl.getAttribute('contenteditable') === 'true')) {
+        (activeEl as HTMLElement).blur();
       }
 
       const oldScale = camera.scale;
@@ -162,10 +162,10 @@ export default function InfiniteCanvas() {
       const stage = stageRef.current;
       if (!stage) return;
 
-      // Blur active textarea when user clicks or touches the canvas stage
+      // Blur active editor when user clicks or touches the canvas stage
       const activeEl = document.activeElement;
-      if (activeEl && activeEl.tagName === 'TEXTAREA') {
-        (activeEl as HTMLTextAreaElement).blur();
+      if (activeEl && (activeEl.tagName === 'TEXTAREA' || activeEl.getAttribute('contenteditable') === 'true')) {
+        (activeEl as HTMLElement).blur();
       }
 
       // Handle multi-touch (pinch zoom / pan) initialization

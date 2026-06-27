@@ -33,7 +33,7 @@ export default function CanvasTextElement({ element, isSelected, onSelect }: Pro
 
     setIsEditing(true);
 
-    // Get the absolute position and create a fixed textarea overlay
+    // Get the absolute position and create a fixed contenteditable editor
     const stage = textNode.getStage();
     if (!stage) return;
     const container = stage.container();
@@ -43,63 +43,70 @@ export default function CanvasTextElement({ element, isSelected, onSelect }: Pro
     const cameraState = useCanvasStore.getState().camera;
     const currentScale = cameraState.scale;
 
-    const textarea = document.createElement('textarea');
-    textareaRef.current = textarea;
-    document.body.appendChild(textarea);
+    const editor = document.createElement('div');
+    editorRef.current = editor;
+    editor.contentEditable = 'true';
+    document.body.appendChild(editor);
 
     // Clear placeholder text initially
-    textarea.value = element.text === 'Write something...' ? '' : element.text;
-    textarea.style.position = 'fixed';
-    textarea.style.top = `${stageBox.top + textPosition.y}px`;
-    textarea.style.left = `${stageBox.left + textPosition.x}px`;
+    editor.innerText = element.text === 'Write something...' ? '' : element.text;
+    editor.style.position = 'fixed';
+    editor.style.top = `${stageBox.top + textPosition.y}px`;
+    editor.style.left = `${stageBox.left + textPosition.x}px`;
     
-    // Scale and size elements exactly
-    const targetWidth = element.width > 0 ? element.width : textNode.width();
-    textarea.style.width = `${targetWidth * element.scaleX * currentScale}px`;
-    textarea.style.minHeight = `${Math.max(40, element.height * element.scaleY * currentScale)}px`;
-    textarea.style.maxHeight = '65vh';
-    textarea.style.whiteSpace = 'pre';
-    textarea.style.fontSize = `${element.fontSize * element.scaleX * currentScale}px`;
-    textarea.style.fontFamily = element.fontFamily;
-    textarea.style.color = element.color;
+    // Scale and size elements dynamically — behaves like Instagram Stories text entry
+    editor.style.width = 'auto';
+    editor.style.minWidth = '150px';
+    editor.style.maxWidth = `${window.innerWidth - (stageBox.left + textPosition.x) - 40}px`; // dynamic limit based on screen boundary
+    editor.style.minHeight = `${Math.max(40, element.height * element.scaleY * currentScale)}px`;
+    editor.style.maxHeight = '70vh';
+    editor.style.display = 'inline-block';
     
-    // Seamless inline editing style: borderless, transparent, no layout offsets
-    textarea.style.border = 'none';
-    textarea.style.outline = 'none';
-    textarea.style.padding = '0px';
-    textarea.style.margin = '0px';
-    textarea.style.background = 'transparent';
-    textarea.style.boxShadow = 'none';
-    textarea.style.resize = 'none';
-    textarea.style.overflowY = 'auto';
-    textarea.style.boxSizing = 'border-box';
-    textarea.style.lineHeight = '1.2';
-    textarea.style.textAlign = element.align || 'left';
+    // Exact typography match
+    editor.style.fontSize = `${element.fontSize * element.scaleX * currentScale}px`;
+    editor.style.fontFamily = element.fontFamily;
+    editor.style.color = element.color;
+    editor.style.caretColor = element.color; // Cursor matches ink color
+    
+    // Inline typography alignment
+    editor.style.border = 'none';
+    editor.style.outline = 'none';
+    editor.style.padding = '0px';
+    editor.style.margin = '0px';
+    editor.style.background = 'transparent';
+    editor.style.boxShadow = 'none';
+    editor.style.resize = 'none';
+    editor.style.overflowY = 'auto';
+    editor.style.boxSizing = 'border-box';
+    editor.style.lineHeight = '1.2';
+    editor.style.textAlign = element.align || 'left';
+    editor.style.whiteSpace = 'pre-wrap';
+    editor.style.wordBreak = 'break-word';
     
     if (element.rotation) {
-      textarea.style.transformOrigin = 'top left';
-      textarea.style.transform = `rotate(${element.rotation}deg)`;
+      editor.style.transformOrigin = 'top left';
+      editor.style.transform = `rotate(${element.rotation}deg)`;
     }
     if (element.fontStyle) {
-      if (element.fontStyle.includes('bold')) textarea.style.fontWeight = 'bold';
-      if (element.fontStyle.includes('italic')) textarea.style.fontStyle = 'italic';
+      if (element.fontStyle.includes('bold')) editor.style.fontWeight = 'bold';
+      if (element.fontStyle.includes('italic')) editor.style.fontStyle = 'italic';
     }
-    textarea.style.zIndex = '1000';
+    editor.style.zIndex = '1000';
 
-    textarea.focus();
+    editor.focus();
 
-    // Auto-grow height on input up to maxHeight
-    const autoGrow = () => {
-      textarea.style.height = 'auto';
-      const maxHeightPx = window.innerHeight * 0.65;
-      const targetHeight = Math.min(textarea.scrollHeight, maxHeightPx);
-      textarea.style.height = `${targetHeight}px`;
-    };
-    textarea.addEventListener('input', autoGrow);
-    autoGrow();
+    // Position cursor at the end of the text
+    const range = document.createRange();
+    range.selectNodeContents(editor);
+    range.collapse(false);
+    const selection = window.getSelection();
+    if (selection) {
+      selection.removeAllRanges();
+      selection.addRange(range);
+    }
 
     const handleBlur = () => {
-      const val = textarea.value.trim();
+      const val = editor.innerText.trim();
       const newText = val === '' ? 'Write something...' : val;
 
       let measuredWidth = element.width;
@@ -116,27 +123,27 @@ export default function CanvasTextElement({ element, isSelected, onSelect }: Pro
         height: measuredHeight,
       });
       
-      textarea.remove();
-      textareaRef.current = null;
+      editor.remove();
+      editorRef.current = null;
       setIsEditing(false);
     };
 
-    textarea.addEventListener('blur', handleBlur);
-    textarea.addEventListener('keydown', (e) => {
+    editor.addEventListener('blur', handleBlur);
+    editor.addEventListener('keydown', (e) => {
       if (e.key === 'Escape') {
-        textarea.blur();
+        editor.blur();
       }
     });
   }, [element, updateElement]);
 
-  // Keep a reference to the active textarea to ensure it's cleaned up on unmount
-  const textareaRef = useRef<HTMLTextAreaElement | null>(null);
+  // Keep a reference to the active editor to ensure it's cleaned up on unmount
+  const editorRef = useRef<HTMLDivElement | null>(null);
 
-  // Cleanup textarea if component unmounts while editing
+  // Cleanup editor if component unmounts while editing
   useEffect(() => {
     return () => {
-      if (textareaRef.current) {
-        textareaRef.current.remove();
+      if (editorRef.current) {
+        editorRef.current.remove();
       }
     };
   }, []);
