@@ -119,6 +119,61 @@ Zaki`,
   };
 }
 
+async function syncStateToDbAndBroadcast(elementsMap: Map<string, CanvasElement>, strokes: StrokeElement[]) {
+  const { supabase, isSupabaseConfigured } = await import('@/lib/supabase');
+  const notebookId = useAuthStore.getState().notebookId;
+
+  if (isSupabaseConfigured() && supabase && notebookId) {
+    try {
+      // Delete all current DB elements and strokes for this notebook
+      await supabase.from('canvas_elements').delete().eq('notebook_id', notebookId);
+      await supabase.from('strokes').delete().eq('notebook_id', notebookId);
+
+      // Batch insert elements
+      const dbElements = Array.from(elementsMap.values()).map((el) => ({
+        id: el.id,
+        notebook_id: notebookId,
+        type: el.type,
+        position_x: el.x,
+        position_y: el.y,
+        rotation: el.rotation,
+        scale_x: el.scaleX,
+        scale_y: el.scaleY,
+        z_index: el.zIndex,
+        created_by: el.createdBy || null,
+        data: { ...el },
+      }));
+
+      if (dbElements.length > 0) {
+        await supabase.from('canvas_elements').insert(dbElements);
+      }
+
+      // Batch insert strokes
+      const dbStrokes = strokes.map((s) => ({
+        id: s.id,
+        notebook_id: notebookId,
+        points: s.points,
+        tool: s.tool,
+        color: s.color,
+        size: s.size,
+        opacity: s.opacity,
+        bounding_box: s.boundingBox,
+        created_by: s.createdBy || null,
+      }));
+
+      if (dbStrokes.length > 0) {
+        await supabase.from('strokes').insert(dbStrokes);
+      }
+
+      // Broadcast rollback
+      const { broadcastRollback } = await import('@/lib/realtimeSync');
+      broadcastRollback();
+    } catch (err) {
+      console.error('[Store] Database error during syncStateToDbAndBroadcast:', err);
+    }
+  }
+}
+
 export const useCanvasStore = create<CanvasState>()(
   persist(
     (set, get) => ({
@@ -844,11 +899,24 @@ export const useCanvasStore = create<CanvasState>()(
             await supabase.from('canvas_elements').insert(dbElement).then();
           }
 
+          // Push initial history item
+          const initialHistoryItem: HistoryItem = {
+            id: crypto.randomUUID(),
+            actionType: 'add_element',
+            description: 'Notebook loaded',
+            timestamp: new Date().toISOString(),
+            userName: 'System',
+            elementsState: Object.fromEntries(elementsMap.entries()),
+            strokesState: strokes,
+          };
+
           set({
             elements: elementsMap,
             strokes,
             nextZIndex: maxZIndex + 1,
             selectedElementId: null,
+            historyLog: [initialHistoryItem],
+            redoStack: [],
           });
 
           console.log('[Store] Loaded from Supabase:', elementsMap.size, 'elements and', strokes.length, 'strokes');
@@ -994,202 +1062,84 @@ export const useCanvasStore = create<CanvasState>()(
 
       // ------- Undo/Redo -------
 
-      pushUndo: (action) =>
-          set((state) => ({
-            undoStack: [...state.undoStack.slice(-50), action],
-            redoStack: [],
-          })),
+      pushUndo: (action) => {}, // Kept for interface compatibility but unused
 
-      undo: () => {
+      undo: async () => {
         const state = get();
-        const action = state.undoStack[state.undoStack.length - 1];
-        if (!action) return;
+        if (state.historyLog.length <= 1) return; // Nothing to undo (only loaded/current state exists)
 
-        const newUndoStack = state.undoStack.slice(0, -1);
+        // Move current state to redoStack
+        const currentState = state.historyLog[0];
+        const previousState = state.historyLog[1];
 
-        if (action.type === 'add' && action.after) {
-          const newElements = new Map(state.elements);
-          newElements.delete(action.elementId);
-          globalSpatialIndex.remove(action.elementId);
+        // Rebuild elements Map
+        const elementsMap = new Map<string, CanvasElement>();
+        Object.entries(previousState.elementsState).forEach(([id, el]) => {
+          elementsMap.set(id, el as CanvasElement);
+        });
+        const strokes = previousState.strokesState;
 
-          import('@/lib/supabase').then(({ supabase, isSupabaseConfigured }) => {
-            if (isSupabaseConfigured() && supabase) {
-              supabase.from('canvas_elements').delete().eq('id', action.elementId).then();
-            }
+        // Rebuild spatial index
+        globalSpatialIndex.clear();
+        elementsMap.forEach((el) => {
+          globalSpatialIndex.insert(el.id, {
+            x: el.x,
+            y: el.y,
+            width: ('width' in el ? el.width : 100) * el.scaleX,
+            height: ('height' in el ? el.height : 100) * el.scaleY,
           });
+        });
 
-          // Broadcast deletion in realtime
-          import('@/lib/realtimeSync').then(({ broadcastElementChange }) => {
-            broadcastElementChange('DELETE', { id: action.elementId } as any);
-          });
+        // Set state
+        set({
+          elements: elementsMap,
+          strokes,
+          selectedElementId: null,
+          historyLog: state.historyLog.slice(1),
+          redoStack: [...state.redoStack, currentState as any],
+        });
 
-          set({ elements: newElements, undoStack: newUndoStack, redoStack: [...state.redoStack, action] });
-        } else if (action.type === 'remove' && action.before) {
-          const newElements = new Map(state.elements);
-          const element = action.before as CanvasElement;
-          newElements.set(action.elementId, element);
-
-          globalSpatialIndex.insert(element.id, {
-            x: element.x,
-            y: element.y,
-            width: ('width' in element ? element.width : 100) * element.scaleX,
-            height: ('height' in element ? element.height : 100) * element.scaleY,
-          });
-
-          import('@/lib/supabase').then(({ supabase, isSupabaseConfigured }) => {
-            const authNotebookId = useAuthStore.getState().notebookId;
-            if (isSupabaseConfigured() && supabase && authNotebookId) {
-              supabase.from('canvas_elements').insert({
-                id: element.id,
-                notebook_id: authNotebookId,
-                type: element.type,
-                position_x: element.x,
-                position_y: element.y,
-                rotation: element.rotation,
-                scale_x: element.scaleX,
-                scale_y: element.scaleY,
-                z_index: element.zIndex,
-                created_by: null, // No FK auth — use null to avoid FK violations
-                data: { ...element },
-              }).then();
-            }
-          });
-
-          // Broadcast addition in realtime
-          import('@/lib/realtimeSync').then(({ broadcastElementChange }) => {
-            broadcastElementChange('INSERT', element);
-          });
-
-          set({ elements: newElements, undoStack: newUndoStack, redoStack: [...state.redoStack, action] });
-        } else if (action.type === 'update' && action.before) {
-          const newElements = new Map(state.elements);
-          const element = action.before as CanvasElement;
-          newElements.set(action.elementId, element);
-
-          globalSpatialIndex.update(element.id, {
-            x: element.x,
-            y: element.y,
-            width: ('width' in element ? element.width : 100) * element.scaleX,
-            height: ('height' in element ? element.height : 100) * element.scaleY,
-          });
-
-          import('@/lib/supabase').then(({ supabase, isSupabaseConfigured }) => {
-            if (isSupabaseConfigured() && supabase) {
-              supabase.from('canvas_elements').update({
-                position_x: element.x,
-                position_y: element.y,
-                rotation: element.rotation,
-                scale_x: element.scaleX,
-                scale_y: element.scaleY,
-                z_index: element.zIndex,
-                data: { ...element },
-              }).eq('id', element.id).then();
-            }
-          });
-
-          // Broadcast update in realtime
-          import('@/lib/realtimeSync').then(({ broadcastElementChange }) => {
-            broadcastElementChange('UPDATE', element);
-          });
-
-          set({ elements: newElements, undoStack: newUndoStack, redoStack: [...state.redoStack, action] });
-        }
+        // Sync to database and broadcast
+        await syncStateToDbAndBroadcast(elementsMap, strokes);
       },
 
-      redo: () => {
+      redo: async () => {
         const state = get();
-        const action = state.redoStack[state.redoStack.length - 1];
-        if (!action) return;
+        if (state.redoStack.length === 0) return;
 
+        // Retrieve last undone state
+        const nextState = state.redoStack[state.redoStack.length - 1] as any;
         const newRedoStack = state.redoStack.slice(0, -1);
 
-        if (action.type === 'add' && action.after) {
-          const newElements = new Map(state.elements);
-          const element = action.after as CanvasElement;
-          newElements.set(action.elementId, element);
+        // Rebuild elements Map
+        const elementsMap = new Map<string, CanvasElement>();
+        Object.entries(nextState.elementsState).forEach(([id, el]) => {
+          elementsMap.set(id, el as CanvasElement);
+        });
+        const strokes = nextState.strokesState;
 
-          globalSpatialIndex.insert(element.id, {
-            x: element.x,
-            y: element.y,
-            width: ('width' in element ? element.width : 100) * element.scaleX,
-            height: ('height' in element ? element.height : 100) * element.scaleY,
+        // Rebuild spatial index
+        globalSpatialIndex.clear();
+        elementsMap.forEach((el) => {
+          globalSpatialIndex.insert(el.id, {
+            x: el.x,
+            y: el.y,
+            width: ('width' in el ? el.width : 100) * el.scaleX,
+            height: ('height' in el ? el.height : 100) * el.scaleY,
           });
+        });
 
-          import('@/lib/supabase').then(({ supabase, isSupabaseConfigured }) => {
-            const authNotebookId = useAuthStore.getState().notebookId;
-            if (isSupabaseConfigured() && supabase && authNotebookId) {
-              supabase.from('canvas_elements').insert({
-                id: element.id,
-                notebook_id: authNotebookId,
-                type: element.type,
-                position_x: element.x,
-                position_y: element.y,
-                rotation: element.rotation,
-                scale_x: element.scaleX,
-                scale_y: element.scaleY,
-                z_index: element.zIndex,
-                created_by: null, // No FK auth — use null to avoid FK violations
-                data: { ...element },
-              }).then();
-            }
-          });
+        // Set state
+        set({
+          elements: elementsMap,
+          strokes,
+          selectedElementId: null,
+          historyLog: [nextState, ...state.historyLog],
+          redoStack: newRedoStack,
+        });
 
-          // Broadcast addition in realtime
-          import('@/lib/realtimeSync').then(({ broadcastElementChange }) => {
-            broadcastElementChange('INSERT', element);
-          });
-
-          set({ elements: newElements, redoStack: newRedoStack, undoStack: [...state.undoStack, action] });
-        } else if (action.type === 'remove') {
-          const newElements = new Map(state.elements);
-          newElements.delete(action.elementId);
-          globalSpatialIndex.remove(action.elementId);
-
-          import('@/lib/supabase').then(({ supabase, isSupabaseConfigured }) => {
-            if (isSupabaseConfigured() && supabase) {
-              supabase.from('canvas_elements').delete().eq('id', action.elementId).then();
-            }
-          });
-
-          // Broadcast deletion in realtime
-          import('@/lib/realtimeSync').then(({ broadcastElementChange }) => {
-            broadcastElementChange('DELETE', { id: action.elementId } as any);
-          });
-
-          set({ elements: newElements, redoStack: newRedoStack, undoStack: [...state.undoStack, action] });
-        } else if (action.type === 'update' && action.after) {
-          const newElements = new Map(state.elements);
-          const element = action.after as CanvasElement;
-          newElements.set(action.elementId, element);
-
-          globalSpatialIndex.update(element.id, {
-            x: element.x,
-            y: element.y,
-            width: ('width' in element ? element.width : 100) * element.scaleX,
-            height: ('height' in element ? element.height : 100) * element.scaleY,
-          });
-
-          import('@/lib/supabase').then(({ supabase, isSupabaseConfigured }) => {
-            if (isSupabaseConfigured() && supabase) {
-              supabase.from('canvas_elements').update({
-                position_x: element.x,
-                position_y: element.y,
-                rotation: element.rotation,
-                scale_x: element.scaleX,
-                scale_y: element.scaleY,
-                z_index: element.zIndex,
-                data: { ...element },
-              }).eq('id', element.id).then();
-            }
-          });
-
-          // Broadcast update in realtime
-          import('@/lib/realtimeSync').then(({ broadcastElementChange }) => {
-            broadcastElementChange('UPDATE', element);
-          });
-
-          set({ elements: newElements, redoStack: newRedoStack, undoStack: [...state.undoStack, action] });
-        }
+        // Sync to database and broadcast
+        await syncStateToDbAndBroadcast(elementsMap, strokes);
       },
 
       // ------- Computed -------

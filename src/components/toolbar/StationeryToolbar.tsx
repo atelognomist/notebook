@@ -599,15 +599,16 @@ export default function StationeryToolbar() {
             >
               {/* Wood-grain textured toolbar body */}
               <div
-                className="flex items-center gap-1 px-4 py-3 rounded-2xl border border-[#a08060]/40"
+                className="flex items-center gap-1 px-4 py-3 rounded-2xl border border-[#a08060]/45"
                 style={{
-                  backgroundImage: `url(/toolbar_background.jpg)`,
+                  backgroundImage: `linear-gradient(rgba(253, 251, 247, 0.55), rgba(253, 251, 247, 0.55)), url(/toolbar_background.jpg)`,
                   backgroundSize: 'cover',
                   backgroundPosition: 'center',
+                  backdropFilter: 'blur(6px)',
                   boxShadow: `
-                    0 4px 20px rgba(92, 74, 53, 0.35),
-                    inset 0 1px 0 rgba(255, 255, 255, 0.15),
-                    inset 0 -2px 4px rgba(0, 0, 0, 0.1)
+                    0 4px 20px rgba(92, 74, 53, 0.3),
+                    inset 0 1px 0 rgba(255, 255, 255, 0.3),
+                    inset 0 -2px 4px rgba(0, 0, 0, 0.05)
                   `,
                 }}
               >
@@ -756,10 +757,10 @@ function ToolButton({
       onClick={onClick}
       whileHover={{ y: -2, scale: 1.05 }}
       whileTap={{ scale: 0.95 }}
-      className={`relative p-2 rounded-xl transition-all
+      className={`relative p-2 rounded-xl transition-all border
         ${isActive
-          ? 'bg-[#f5efe0]/30 shadow-inner'
-          : 'hover:bg-[#f5efe0]/15'
+          ? 'bg-[#fcfaf5]/85 border-[#8b6b4a]/40 shadow-sm'
+          : 'border-transparent hover:bg-[#fcfaf5]/45 hover:border-[#8b6b4a]/20'
         }`}
       title={TOOL_LABELS[tool]}
     >
@@ -768,7 +769,7 @@ function ToolButton({
         <motion.div
           layoutId="tool-indicator"
           className="absolute -bottom-0.5 left-1/2 -translate-x-1/2 
-                     w-4 h-1 rounded-full bg-[#f5efe0]/70"
+                     w-4 h-1 rounded-full bg-[#8b6b4a]/80"
           transition={{ type: 'spring', damping: 20, stiffness: 300 }}
         />
       )}
