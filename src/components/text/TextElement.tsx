@@ -33,7 +33,7 @@ export default function CanvasTextElement({ element, isSelected, onSelect }: Pro
 
     setIsEditing(true);
 
-    // Get the absolute position and create a textarea overlay
+    // Get the absolute position and create a fixed textarea overlay
     const stage = textNode.getStage();
     if (!stage) return;
     const container = stage.container();
@@ -44,28 +44,34 @@ export default function CanvasTextElement({ element, isSelected, onSelect }: Pro
     const currentScale = cameraState.scale;
 
     const textarea = document.createElement('textarea');
-    const targetParent = container.parentElement || document.body;
-    targetParent.appendChild(textarea);
+    document.body.appendChild(textarea);
 
     // Clear placeholder text initially
     textarea.value = element.text === 'Write something...' ? '' : element.text;
-    textarea.style.position = 'absolute';
+    textarea.style.position = 'fixed';
     textarea.style.top = `${stageBox.top + textPosition.y}px`;
     textarea.style.left = `${stageBox.left + textPosition.x}px`;
     textarea.style.width = `${element.width * element.scaleX * currentScale}px`;
-    textarea.style.minHeight = `${element.height * element.scaleY * currentScale}px`;
+    textarea.style.minHeight = `${Math.max(40, element.height * element.scaleY * currentScale)}px`;
+    textarea.style.maxHeight = '65vh';
     textarea.style.fontSize = `${element.fontSize * element.scaleX * currentScale}px`;
     textarea.style.fontFamily = element.fontFamily;
     textarea.style.color = element.color;
     textarea.style.border = '2px dashed #c9783a';
-    textarea.style.borderRadius = '4px';
+    textarea.style.borderRadius = '6px';
     textarea.style.padding = '8px';
-    textarea.style.background = 'rgba(249, 243, 232, 0.9)';
+    textarea.style.background = 'rgba(252, 250, 245, 0.95)';
+    textarea.style.boxShadow = '0 10px 30px rgba(44, 31, 20, 0.25)';
     textarea.style.outline = 'none';
     textarea.style.resize = 'none';
-    textarea.style.overflow = 'hidden';
+    textarea.style.overflowY = 'auto';
+    textarea.style.boxSizing = 'border-box';
     textarea.style.lineHeight = '1.5';
     textarea.style.textAlign = element.align || 'left';
+    if (element.rotation) {
+      textarea.style.transformOrigin = 'top left';
+      textarea.style.transform = `rotate(${element.rotation}deg)`;
+    }
     if (element.fontStyle) {
       if (element.fontStyle.includes('bold')) textarea.style.fontWeight = 'bold';
       if (element.fontStyle.includes('italic')) textarea.style.fontStyle = 'italic';
@@ -74,17 +80,30 @@ export default function CanvasTextElement({ element, isSelected, onSelect }: Pro
 
     textarea.focus();
 
-    // Auto-grow height on input
+    // Auto-grow height on input up to maxHeight
     const autoGrow = () => {
       textarea.style.height = 'auto';
-      textarea.style.height = `${textarea.scrollHeight}px`;
+      const maxHeightPx = window.innerHeight * 0.65;
+      const targetHeight = Math.min(textarea.scrollHeight, maxHeightPx);
+      textarea.style.height = `${targetHeight}px`;
     };
     textarea.addEventListener('input', autoGrow);
     autoGrow();
 
     const handleBlur = () => {
       const val = textarea.value.trim();
-      updateElement(element.id, { text: val === '' ? 'Write something...' : val });
+      const newText = val === '' ? 'Write something...' : val;
+
+      let measuredHeight = element.height;
+      if (textNode) {
+        textNode.text(newText);
+        measuredHeight = Math.max(40, textNode.height());
+      }
+
+      updateElement(element.id, {
+        text: newText,
+        height: measuredHeight,
+      });
       textarea.remove();
       setIsEditing(false);
     };
@@ -114,6 +133,17 @@ export default function CanvasTextElement({ element, isSelected, onSelect }: Pro
       autoEditTriggered.current = false;
     }
   }, [isSelected]);
+
+  // Synchronize actual rendered text height with element.height in store & spatial index
+  useEffect(() => {
+    const textNode = textRef.current;
+    if (textNode && !isEditing) {
+      const actualHeight = Math.max(30, textNode.height());
+      if (Math.abs(actualHeight - element.height) > 4) {
+        updateElement(element.id, { height: actualHeight });
+      }
+    }
+  }, [element.id, element.text, element.fontSize, element.fontFamily, element.width, element.height, isEditing, updateElement]);
 
   const bringToFront = useCanvasStore((s) => s.bringToFront);
   const lastDragBroadcastTime = useRef<number>(0);
